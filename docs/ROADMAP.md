@@ -35,3 +35,7 @@ Linux üzerinde Qt offscreen ve sentetik kayıtlar kullanıldı. Optik okuma tes
 SQLite depolama katmanı korunuyor. Ek fotoğraf yönetimi, klasör seçimi, arka planda kayıt, tercih edilen para biriminde toplamlar, isteğe bağlı ECB güncellemesi ve Numista araması eklendi. Sağlayıcı testlerinde sabit örnek yanıtlar kullanıldı. Canlı servisler ve Inno Setup kurulum çıktısı ayrıca doğrulanmalı.
 
 Dünya çapında eksiksiz tarihçe ve lisanslı görseller, sürekli kaynak doğrulaması, gerçek para fotoğraflarıyla ölçülmüş bir sınıflandırma modeli ve bağımsız mobil uygulama henüz yok. Telefon arayüzü yerel ağdaki masaüstü uygulamasına fotoğraf aktarmak için kullanılır.
+
+## 0.4.0 · Monetra Cep
+
+Çevrimdışı HTML sürümünde yerel koleksiyon, fotoğraflar, Atlas seçimi, seri ilerlemesi ve JSON yedeği çalışır. Masaüstü aktarımı tek yönlüdür. Chromium ile dar ekran, iki örnek fotoğraf, yeniden yükleme ve yedek dönüşü sınandı. Android cihazdaki dosya izinleri, kamera ve indirme akışı ayrıca kontrol edilmeli. Yerel Android paketi, mobil OCR ve iki yönlü eşitleme bu sürümde yoktur.

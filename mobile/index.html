@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="tr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'"
+  />
+  <title>Monetra Cep</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      color-scheme: dark;
+      margin: auto;
+      max-width: 680px;
+      padding: 20px 16px 60px;
+      background: #0e1421;
+      color: #f2f5fc;
+      font:
+        16px/1.45 system-ui,
+        Arial,
+        sans-serif;
+    }
+    header,
+    .row,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    header {
+      margin-bottom: 24px;
+    }
+    header img {
+      width: 48px;
+    }
+    strong {
+      font-size: 21px;
+    }
+    small,
+    label,
+    p {
+      color: #b7c4da;
+      font-size: 14px;
+    }
+    h1 {
+      font-size: 25px;
+      margin: 18px 0 6px;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 4px 0;
+    }
+    small {
+      display: block;
+    }
+    button,
+    input,
+    select,
+    textarea,
+    .pick {
+      font: inherit;
+      border: 1px solid #34425c;
+      border-radius: 12px;
+      padding: 12px;
+      background: #192336;
+      color: inherit;
+      min-width: 0;
+      max-width: 100%;
+    }
+    button,
+    .pick {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:active {
+      opacity: 0.75;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    input,
+    select,
+    textarea {
+      display: block;
+      width: 100%;
+      margin: 6px 0 12px;
+      font-size: 16px;
+      color: white;
+    }
+    .primary,
+    nav .on {
+      background: #275fc8;
+      border-color: #427dec;
+      color: white;
+    }
+    .gold {
+      color: #ffcf78;
+    }
+    header button {
+      margin-left: auto;
+    }
+    nav {
+      gap: 4px;
+      background: #151f31;
+      padding: 4px;
+      border-radius: 14px;
+    }
+    nav button {
+      background: none;
+      border: 0;
+      font-size: 14px;
+    }
+    .row > *,
+    nav > * {
+      flex: 1;
+      min-width: 0;
+    }
+    .card {
+      background: #171f30;
+      border: 1px solid #293750;
+      border-radius: 18px;
+      padding: 15px;
+      margin: 12px 0;
+      overflow-wrap: anywhere;
+    }
+    .wide {
+      width: 100%;
+    }
+    .pick {
+      text-align: center;
+      display: block;
+      margin: 8px 0 16px;
+      background: #121b2b;
+      border-style: dashed;
+    }
+    .pick img,
+    .thumb {
+      width: 100%;
+      height: 100px;
+      object-fit: contain;
+    }
+    .pick img:not([src]) {
+      display: none;
+    }
+    .pick input {
+      font-size: 12px;
+      padding: 4px;
+      border: none;
+    }
+    .thumb {
+      height: 105px;
+      cursor: zoom-in;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .tags button {
+      padding: 8px 11px;
+      font-size: 14px;
+    }
+    .owned {
+      border-color: #6fdabd;
+      color: #83e7cb;
+    }
+    #msg {
+      position: sticky;
+      top: 6px;
+      background: #263852;
+      border-radius: 10px;
+      z-index: 2;
+      padding: 10px;
+    }
+    #msg:empty {
+      display: none;
+    }
+    dialog {
+      width: 96%;
+      padding: 8px;
+      border: 0;
+      background: #11192a;
+      border-radius: 12px;
+    }
+    dialog img {
+      width: 100%;
+    }
+    dialog::backdrop {
+      background: #000b;
+    }
+    a {
+      color: #9cc6ff;
+    }
+    section[hidden] {
+      display: none;
+    }
+  </style>
+  <header>
+    <img src="data:image/png;base64,@LOGO@" alt="" />
+    <div><strong>Monetra</strong><small>CEP · ÇEVRİMDIŞI</small></div>
+    <button class="primary" id="add">＋ Ekle</button>
+  </header>
+  <nav>
+    <button id="home">Koleksiyon</button><button id="atlas">Atlas</button
+    ><button id="backup">Aktarım</button>
+  </nav>
+  <div role="status" id="msg"></div>
+  <section id="browse">
+    <h1 id="title">Koleksiyonum</h1>
+    <small id="count"></small
+    ><input
+      type="search"
+      id="query"
+      placeholder="Ülke, birim, seri veya değer ara"
+      aria-label="Ara"
+    />
+    <div id="list"></div>
+  </section>
+  <section id="transfer" hidden>
+    <h1>Aktarım ve yedek</h1>
+    <p>
+      Fotoğraflar ve bilgiler bu tarayıcıda saklanır. Dosya konumu değişirse
+      veya tarayıcı verileri silinirse kayıtlar kaybolabilir. Düzenli yedek al.
+    </p>
+    <button class="primary wide" id="download">Tüm kayıtları indir</button>
+    <p>
+      JSON dosyası şifrelenmez. Bilgisayarda Akıllı Tanıma bölümünden Monetra
+      Cep dosyasını içe aktar. En fazla 50 MB veya 500 kayıt aktarabilirsin.
+      Büyük arşivlerde kartlardan tek tek indir.
+    </p>
+    <label
+      >Telefonda kendi yedeğini aç<input
+        type="file"
+        id="restore"
+        accept=".json,application/json" /></label
+    ><small
+      >Yalnızca yeni kayıtlar eklenir. Daha önce aktarılan kayıtlar
+      güncellenmez.</small
+    >
+  </section>
+  <section id="edit" hidden>
+    <h1 id="heading">Yeni kayıt</h1>
+    <form id="form">
+      <div class="row">
+        <label class="pick"
+          >Ön yüz<img id="a" alt="Ön yüz" /><input
+            type="file"
+            accept="image/*"
+            id="front" /></label
+        ><label class="pick"
+          >Arka yüz<img id="b" alt="Arka yüz" /><input
+            type="file"
+            accept="image/*"
+            id="back"
+        /></label>
+      </div>
+      <label
+        >Atlas eşleşmesi<select id="variant">
+          <option value="">Elle gir</option>
+        </select></label
+      >
+      <div id="position" class="gold"></div>
+      <label
+        >Tür<select id="kind">
+          <option value="banknote">Banknot</option>
+          <option value="coin">Madeni para</option>
+        </select></label
+      >
+      <label>Ülke<input id="country" required maxlength="200" /></label>
+      <div class="row">
+        <label
+          >Para birimi<input id="currency" required maxlength="200" /></label
+        ><label
+          >Değer<input
+            id="denomination"
+            required
+            inputmode="decimal"
+            placeholder="20"
+        /></label>
+      </div>
+      <div class="row">
+        <label>Yıl<input id="year" inputmode="numeric" maxlength="4" /></label
+        ><label>Seri numarası<input id="serial" maxlength="100" /></label>
+      </div>
+      <label>Notlar<textarea id="notes" maxlength="10000"></textarea></label>
+      <div class="row">
+        <button type="button" id="cancel">Vazgeç</button
+        ><button class="primary" id="save">Kaydet</button>
+      </div>
+    </form>
+  </section>
+  <dialog id="zoom">
+    <img alt="Büyük fotoğraf" id="large" /><button
+      class="wide"
+      onclick="this.parentNode.close()"
+    >
+      Kapat
+    </button>
+  </dialog>
+  <script>
+    "use strict";
+    const atlas = MONETRA_ATLAS_DATA,
+      $ = (id) => document.getElementById(id),
+      fields = [
+        "country",
+        "currency",
+        "denomination",
+        "kind",
+        "year",
+        "serial",
+        "notes",
+      ];
+    const groups = new Map(),
+      byId = new Map();
+    for (const v of atlas) {
+      if (!groups.has(v.series_id)) groups.set(v.series_id, []);
+      groups.get(v.series_id).push(v);
+      byId.set(v.id, v);
+    }
+    for (const group of groups.values()) {
+      group.sort((a, b) => Number(a.denomination) - Number(b.denomination));
+      for (const v of group)
+        $("variant").add(
+          new Option(v.country + " · " + v.series + " · " + v.title, v.id),
+        );
+    }
+    let db,
+      items = [],
+      current = "",
+      mode = "home",
+      timer,
+      busy = 0;
+    function say(t) {
+      clearTimeout(timer);
+      $("msg").textContent = t;
+      timer = setTimeout(() => ($("msg").textContent = ""), 6000);
+    }
+    function node(parent, tag, text, cls = "") {
+      const n = document.createElement(tag);
+      n.className = cls;
+      n.textContent = text;
+      parent.append(n);
+      return n;
+    }
+    function btn(parent, text, action, cls) {
+      const b = node(parent, "button", text, cls);
+      b.onclick = action;
+      return b;
+    }
+    function show(page) {
+      mode = page;
+      for (const id of ["home", "atlas", "backup"])
+        $(id).classList.toggle("on", id === page);
+      $("browse").hidden = !["home", "atlas"].includes(page);
+      $("transfer").hidden = page !== "backup";
+      $("edit").hidden = page !== "edit";
+      $("query").value = "";
+      render();
+      scrollTo(0, 0);
+    }
+    function position(v) {
+      const g = groups.get(v.series_id);
+      return (
+        g.indexOf(v) +
+        1 +
+        ". sırada · " +
+        g.length +
+        " kupür · " +
+        g[0].denomination +
+        " – " +
+        g.at(-1).denomination +
+        " " +
+        v.currency
+      );
+    }
+    function render() {
+      const list = $("list"),
+        q = $("query").value.trim().toLocaleLowerCase("tr");
+      const match = (s) => s.toLocaleLowerCase("tr").includes(q);
+      list.replaceChildren();
+      if (mode === "atlas") {
+        $("title").textContent = "Dünya Paraları Atlası";
+        $("count").textContent =
+          groups.size +
+          " grup · " +
+          atlas.length +
+          " kayıt · Kupüre dokunarak ekle";
+        for (const group of groups.values()) {
+          const v = group[0];
+          if (
+            !group.some((x) =>
+              match(
+                [x.country, x.series, x.title, x.currency, x.denomination].join(
+                  " ",
+                ),
+              ),
+            )
+          )
+            continue;
+          const card = node(list, "article", "", "card");
+          node(
+            card,
+            "small",
+            v.country + " · " + (v.kind === "coin" ? "Madeni para" : "Banknot"),
+            "gold",
+          );
+          node(card, "h2", v.series);
+          const tags = node(card, "div", "", "tags");
+          let n = 0;
+          for (const x of group) {
+            const owned = items.some((i) => i.variant_id === x.id);
+            if (owned) n++;
+            btn(
+              tags,
+              (owned ? "✓ " : "") + x.title,
+              () => edit({}, x.id),
+              owned ? "owned" : "",
+            );
+          }
+          node(card, "small", n + " / " + group.length + " koleksiyonda");
+          const a = node(card, "a", "Kaynak ↗");
+          a.href = v.source_url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+        }
+      } else if (mode === "home") {
+        $("title").textContent = "Koleksiyonum";
+        $("count").textContent =
+          items.length +
+          " parça · " +
+          new Set(items.map((i) => i.country)).size +
+          " ülke · " +
+          items.filter((i) => i.kind === "banknote").length +
+          " banknot";
+        for (const i of items) {
+          const v = byId.get(i.variant_id);
+          if (!match([...fields.map((k) => i[k]), v?.series].join(" ")))
+            continue;
+          const card = node(list, "article", "", "card");
+          node(
+            card,
+            "small",
+            i.country +
+              " · " +
+              (i.kind === "coin" ? "Madeni para" : "Banknot") +
+              " " +
+              i.year,
+            "gold",
+          );
+          node(card, "h2", i.denomination + " " + i.currency);
+          const row = node(card, "div", "", "row");
+          for (const face of ["front", "back"])
+            if (i[face]) {
+              const img = node(row, "img", "", "thumb");
+              img.src = i[face];
+              img.alt = face === "front" ? "Ön yüz" : "Arka yüz";
+              img.onclick = () => {
+                $("large").src = img.src;
+                $("zoom").showModal();
+              };
+            }
+          if (v) {
+            node(card, "p", v.series + " · " + position(v));
+            node(card, "small", v.status + " (" + v.checked_on + ")");
+          }
+          node(card, "p", [i.serial, i.notes].filter(Boolean).join(" · "));
+          const actions = node(card, "div", "", "row");
+          btn(actions, "Düzenle", () => edit(i));
+          btn(actions, "İndir", () => download([i]));
+          btn(actions, "Sil", () => {
+            if (confirm("Bu kayıt silinsin mi?")) commit((s) => s.delete(i.id));
+          });
+        }
+      }
+      if (!list.children.length)
+        node(
+          list,
+          "p",
+          q
+            ? "Eşleşen kayıt yok."
+            : "İlk paranı eklemek için Atlas’tan bir kupür seç veya ＋ Ekle düğmesine dokun.",
+          "card",
+        );
+    }
+    function bind() {
+      const v = byId.get($("variant").value);
+      for (const k of fields.slice(0, 4)) {
+        if (v) $(k).value = v[k];
+        $(k).disabled = !!v;
+      }
+      $("position").textContent = v
+        ? position(v) + " · " + v.status + " (" + v.checked_on + ")"
+        : "";
+    }
+    function edit(item = {}, variant = item.variant_id || "") {
+      if (busy) return say("Fotoğraf hazırlanıyor.");
+      current = item.id || "";
+      $("form").reset();
+      $("heading").textContent = current ? "Kaydı düzenle" : "Yeni kayıt";
+      for (const k of fields)
+        $(k).value = item[k] || (k === "kind" ? "banknote" : "");
+      for (const [face, id] of [
+        ["front", "a"],
+        ["back", "b"],
+      ]) {
+        if (item[face]) $(id).src = item[face];
+        else $(id).removeAttribute("src");
+      }
+      $("variant").value = variant;
+      bind();
+      show("edit");
+    }
+    for (const [face, id] of [
+      ["front", "a"],
+      ["back", "b"],
+    ])
+      $(face).onchange = async () => {
+        const file = $(face).files[0];
+        if (!file) return;
+        busy++;
+        $("save").disabled = $(face).disabled = true;
+        try {
+          if (file.size > 25 * 1024 * 1024) throw Error();
+          const img = await createImageBitmap(file);
+          try {
+            const c = document.createElement("canvas"),
+              scale = Math.min(1, 1800 / Math.max(img.width, img.height));
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            $(id).src = c.toDataURL("image/jpeg", 0.9);
+          } finally {
+            img.close();
+          }
+        } catch {
+          say("Fotoğraf açılamadı. 25 MB altında bir JPEG veya PNG seç.");
+          $(face).value = "";
+        } finally {
+          $(face).disabled = false;
+          $("save").disabled = !!--busy;
+        }
+      };
+    function uuid() {
+      const data = crypto.getRandomValues(new Uint8Array(16));
+      data[6] = 64 | (data[6] & 15);
+      data[8] = 128 | (data[8] & 63);
+      return Array.from(
+        data,
+        (n, k) =>
+          ([4, 6, 8, 10].includes(k) ? "-" : "") +
+          n.toString(16).padStart(2, "0"),
+      ).join("");
+    }
+    function valid(i) {
+      if (
+        !i ||
+        ![...fields, "id", "front", "back", "variant_id"].every(
+          (k) => typeof i[k] === "string",
+        )
+      )
+        return false;
+      const v = byId.get(i.variant_id);
+      return (
+        /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(i.id) &&
+        (!i.variant_id ||
+          (v && fields.slice(0, 4).every((k) => i[k] === v[k]))) &&
+        ["banknote", "coin"].includes(i.kind) &&
+        i.country.trim() &&
+        i.currency.trim() &&
+        /^\d{1,18}([.,]\d{1,8})?$/.test(i.denomination) &&
+        Number(i.denomination.replace(",", ".")) > 0 &&
+        (!i.year || (/^\d{1,4}$/.test(i.year) && +i.year > 0)) &&
+        (!i.front || i.front !== i.back) &&
+        [i.front, i.back].every(
+          (s) =>
+            !s ||
+            (s.startsWith("data:image/jpeg;base64,") && s.length <= 10000000),
+        )
+      );
+    }
+    function load() {
+      db.transaction("items").objectStore("items").getAll().onsuccess = (e) => {
+        items = e.target.result.sort((a, b) =>
+          String(b.date).localeCompare(String(a.date)),
+        );
+        render();
+      };
+    }
+    function commit(action) {
+      if (!db)
+        return say(
+          "Bu tarayıcıda yerel depolama açılamadı. Kayıt yapılamıyor.",
+        );
+      const tx = db.transaction("items", "readwrite");
+      tx.oncomplete = () => {
+        load();
+        show("home");
+        say("Koleksiyon güncellendi. Aktarım bölümünden yedek al.");
+      };
+      tx.onabort = () => say("Kaydedilemedi. Depolama alanını kontrol et.");
+      try {
+        action(tx.objectStore("items"));
+      } catch {
+        tx.abort();
+      }
+    }
+    $("form").onsubmit = (e) => {
+      e.preventDefault();
+      if (busy || !db) return say("Depolama veya fotoğraf henüz hazır değil.");
+      const i = {
+        id: current || uuid(),
+        date: new Date().toISOString(),
+        variant_id: $("variant").value,
+        front: $("a").getAttribute("src") || "",
+        back: $("b").getAttribute("src") || "",
+      };
+      for (const k of fields) i[k] = $(k).value.trim();
+      if (!valid(i))
+        return say(
+          "Ülke, birim, pozitif değer ve yılı kontrol et. İki yüzün fotoğrafları farklı olmalı.",
+        );
+      if (
+        i.serial &&
+        items.some(
+          (x) =>
+            x.id !== i.id &&
+            x.serial === i.serial &&
+            x.currency === i.currency &&
+            x.country === i.country &&
+            +x.denomination.replace(",", ".") ===
+              +i.denomination.replace(",", "."),
+        )
+      )
+        return say("Bu seri numarası zaten kayıtlı.");
+      commit((s) => s.put(i));
+    };
+    function download(rows) {
+      if (!rows.length) return say("Henüz kayıt yok.");
+      let size = 0;
+      const parts = ['{"format":"monetra-cep-1","items":['];
+      for (const i of rows) {
+        size += i.front.length + i.back.length;
+        if (size > 50000000 || rows.length > 500)
+          return say("Kayıtları kartlardan ayrı ayrı indir.");
+        if (parts.length > 1) parts.push(",");
+        parts.push(JSON.stringify(i));
+      }
+      parts.push("]}");
+      const blob = new Blob(parts, { type: "application/json" });
+      if (blob.size > 50000000)
+        return say("Kayıtları kartlardan ayrı ayrı indir.");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Monetra-Cep-" + Date.now() + ".json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    $("restore").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      e.target.value = "";
+      try {
+        if (file.size > 50000000) throw Error();
+        const p = JSON.parse(await file.text());
+        if (
+          p.format !== "monetra-cep-1" ||
+          !Array.isArray(p.items) ||
+          !p.items.length ||
+          p.items.length > 500 ||
+          !p.items.every(valid)
+        )
+          throw Error();
+        const ids = new Set(items.map((i) => i.id));
+        commit((s) => {
+          for (const i of p.items)
+            if (!ids.has(i.id)) {
+              s.add(i);
+              ids.add(i.id);
+            }
+        });
+      } catch {
+        say("Geçerli bir Monetra Cep yedeği seç.");
+      }
+    };
+    $("add").onclick = () => edit();
+    $("variant").onchange = bind;
+    $("query").oninput = render;
+    $("cancel").onclick = $("home").onclick = () => show("home");
+    $("backup").onclick = () => show("backup");
+    $("atlas").onclick = () => show("atlas");
+    $("download").onclick = () => download(items);
+    show("home");
+    function offline() {
+      say("Depolama kullanılamıyor. Dosyayı Chrome ile aç.");
+      $("save").disabled = true;
+    }
+    try {
+      const open = indexedDB.open("monetra-cep", 1);
+      open.onupgradeneeded = () =>
+        open.result.createObjectStore("items", { keyPath: "id" });
+      open.onsuccess = () => {
+        db = open.result;
+        load();
+      };
+      open.onerror = offline;
+    } catch {
+      offline();
+    }
+  </script>
+</html>

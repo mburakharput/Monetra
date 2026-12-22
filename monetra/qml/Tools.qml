@@ -23,6 +23,12 @@ Pane {
     }
     property string analyzed: ""
     function match() { analyzed=front+"|"+back;backend.run("recognize",{front:front,back:back}) }
+    Files.FileDialog {
+        id: mobileFile
+        title: "Monetra Cep kayıtlarını ekle"
+        nameFilters: ["Monetra Cep (*.json)"]
+        onAccepted: backend.run("mobile",{url:selectedFile.toString()})
+    }
     Files.FileDialog { id: choose; nameFilters:["Fotoğraf (*.jpg *.jpeg *.png *.webp)"]; onAccepted: { if(tools.face==="front") tools.front=selectedFile.toString(); else tools.back=selectedFile.toString() } }
     Files.FileDialog { id: backup; fileMode: Files.FileDialog.SaveFile; defaultSuffix:"zip"; nameFilters:["Monetra (*.zip)"]; onAccepted: backend.run("backup",{url:selectedFile.toString()}) }
     Files.FileDialog { id: recover; nameFilters:["Monetra (*.zip)"]; onAccepted: confirm.open() }
@@ -45,6 +51,8 @@ Pane {
             }
             ColumnLayout {
                 visible: tools.page==="Akıllı Tanıma"; Layout.fillWidth:true
+                Button { text:"Monetra Cep dosyasını içe aktar"; enabled:!tools.dataSet.busy; onClicked:mobileFile.open() }
+                Label { text:"Yalnız yeni kayıtlar eklenir. Önceden aktarılan kayıtlar değişmez."; wrapMode:Text.Wrap; Layout.fillWidth:true }
                 Label { text:"Yalnızca güvendiğiniz özel Wi-Fi ağında kullanın. Yerel HTTP aktarımı şifrelenmez. QR kod 5 dakika ve tek gönderim için geçerlidir."; wrapMode:Text.Wrap; Layout.fillWidth:true }
                 RowLayout {
                     TextField {id:ip;text:tools.dataSet.ip;placeholderText:"Bilgisayarın yerel IPv4 adresi";Layout.preferredWidth:240}

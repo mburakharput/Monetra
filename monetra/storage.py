@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import date
 from decimal import Decimal, InvalidOperation
 import json
@@ -198,7 +198,7 @@ class Store:
                 (key, value),
             )
 
-    def save_item(self, data):
+    def save_item(self, data, *, transaction=None):
         ident = data.get("id") or str(uuid.uuid4())
         kind = data.get("kind")
         if kind not in ("banknote", "coin"):
@@ -232,7 +232,7 @@ class Store:
         }
         if values["serial"] and quantity != 1:
             raise ValueError("Seri numaralı örnek için adet 1 olmalı.")
-        with self.connect() as db:
+        with self.connect() if transaction is None else nullcontext(transaction) as db:
             if values["variant_id"]:
                 v = db.execute(
                     """SELECT v.denomination,s.kind,c.name AS country,u.name AS currency

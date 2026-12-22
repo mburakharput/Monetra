@@ -1,0 +1,27 @@
+"""Run with python -m mobile.build [output.html] from repository root."""
+
+import base64
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from monetra.catalog import seed
+from monetra.storage import Store
+
+
+def build(target):
+    with TemporaryDirectory() as temp:
+        store = Store(Path(temp) / "atlas.sqlite")
+        seed(store)
+        keys = "id series_id country currency kind series denomination title checked_on status source_url".split()
+        atlas = [{k: row[k] for k in keys} for row in store.index()]
+    template = Path(__file__).with_name("index.html").read_text(encoding="utf8")
+    symbol = Path("monetra/assets/monetra-96.png").read_bytes()
+    html = template.replace("@LOGO@", base64.b64encode(symbol).decode()).replace(
+        "MONETRA_ATLAS_DATA", json.dumps(atlas, ensure_ascii=False).replace("<", r"\u003c")
+    )
+    Path(target).write_text(html, encoding="utf8")
+
+
+if __name__ == "__main__":
+    build(sys.argv[1] if len(sys.argv) > 1 else "Monetra-Cep.html")

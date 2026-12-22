@@ -4,7 +4,7 @@ Banknot ve madeni para koleksiyonu, fotoğraftan eşleşme önerileri ve dünya 
 
 ![Monetra](monetra/assets/monetra-192.png)
 
-## Windows için 0.3.0 geliştirme sürümü
+## Windows için 0.4.0 geliştirme sürümü
 
 Python 3.12 ile `Baslat.bat` dosyasını açın. İlk kurulumda internet gerekir. Yerel testler için `Test-Windows.ps1`, testten sonra taşınabilir klasör oluşturmak için `Build-Windows.ps1` kullanılır. Kurulum dosyası için Inno Setup 6.3 veya üstünün ISCC.exe programını PATH’e ekleyip PowerShell üzerinden `.\Build-Windows.ps1 -Installer` çalıştırın. Çıktı `dist` klasöründedir. GitHub Actions kullanılmaz.
 
@@ -20,3 +20,13 @@ Python 3.12 ile `Baslat.bat` dosyasını açın. İlk kurulumda internet gerekir
 [Onaylı tasarım eskizi](docs/approved-interface-reference.png) · [Geliştirme notları](docs/ROADMAP.md)
 
 Windows paketleme ve gerçek telefon bağlantısı henüz cihaz üzerinde doğrulanmadı.
+
+## Monetra Cep
+
+`python -m mobile.build` komutu depo kökünde tek dosyalık `Monetra-Cep.html` üretir. `mobile/index.html` kaynak şablondur. Oluşturulan dosyayı JavaScript ve IndexedDB destekleyen bir tarayıcıda açın. APK kurulumu veya sunucu gerekmez. Yerel dosyalar için tarayıcı izinleri cihazdan cihaza değişebilir.
+
+1. Atlas’tan bir kupür seçin veya **Ekle** ile bilgileri girin. İki yüz için kamera ya da galeri seçeneklerini telefonun dosya seçicisi sunar. Mobil sürüm fotoğrafları uzun kenarı en fazla 1800 piksel olacak şekilde JPEG olarak saklar. Özgün çekimleri ayrıca koruyun. Fotoğraftan tanıma masaüstündedir.
+2. **Aktarım → Tüm kayıtları indir** ile şifrelenmemiş JSON yedeğini güvenli bir konuma kaydedin. 50 MB veya 500 kayıt sınırı aşılırsa kartlardaki **İndir** seçeneğini kullanın. Tarayıcı verilerini temizlemek veya HTML dosyasını taşımak kayıtları erişilemez kılabilir.
+3. Telefonunuzdaki başka bir kopyada **Aktarım** üzerinden yedeği seçin. Bilgisayarda **Akıllı Tanıma → Monetra Cep dosyasını içe aktar** ile aynı dosyayı açın. Bu işlem yeni kayıtları ekler. Aynı kimliğe sahip eski kayıt ve sonradan yapılmış düzenlemeler eşitlenmez. Farklı yıllardan veya ayrı fiziksel örneklerden oluşan kayıtları ayrıca kontrol edin.
+
+Atlas durumu dosyanın üretildiği sıradaki kaynak kontrol tarihini yansıtır. Kaynak bağlantılarını açmak için internet gerekir.

@@ -409,6 +409,7 @@ class Controller(QObject):
                 "restore",
                 "report",
                 "recognize",
+                "mobile",
                 "catalog",
                 "auto",
             ):
@@ -464,6 +465,10 @@ class Controller(QObject):
                             restore(self.store, path)
                         elif op == "report":
                             report(rows, path)
+                        elif op == "mobile":
+                            from .mobile import import_mobile
+
+                            result = import_mobile(self.store, self.photo_root, path)
                         elif op == "catalog":
                             self.store.import_catalog(path)
                         else:
