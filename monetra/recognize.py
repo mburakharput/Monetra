@@ -150,11 +150,20 @@ def analyze(paths, store, folder):
                     "AZ": ["manat", "azərbaycan"],
                     "TR": ["lira", "türkiye"],
                     "EU": ["euro", "ευρω"],
+                    "GB": ["sterling", "bank of england", "pounds", "pound"],
+                    "AU": ["australia", "reserve bank of australia"],
                 }.get(s["country_id"][2:], []),
             ]
             unit = any(h.casefold() in text for h in hints)
             number = v["denomination"] in numbers
             visual = scores.get(v["id"], {})
+            if v["currency"] == "Euro" and v["kind"] == "coin" and "cent" in text:
+                from decimal import Decimal
+
+                number = (
+                    str(int(Decimal(v["denomination"]) * 100)) in numbers
+                    and Decimal(v["denomination"]) < 1
+                )
             if not (number or visual):
                 continue
             score = min(
@@ -164,6 +173,8 @@ def analyze(paths, store, folder):
                 + 10 * (v["kind"] == shape)
                 + round(35 * sum(visual.values()) / len(paths)),
             )
+            if years and v.get("issue_date") and v["issue_date"][:4] in years:
+                score = min(100, score + 5)
             candidates.append(dict(v, series=s["title"], score=score))
     if len(paths) == 2:
         if paths[0] == paths[1] or np.array_equal(*signatures):

@@ -9,7 +9,7 @@ JSON kökünde `schema: 1` ve `countries`, `currencies`, `series`, `variants` li
 
 Tarih bilinmiyorsa null kullanılır. Tarihsel kayıtların durumu, tarih ve kaynak beyanı dışında tahmin edilmez. Kontrol tarihi eski olan güncel durum beyanları yeniden doğrulama gerektirir. Kaynak URL'si içe aktarımda ağdan otomatik doğrulanmaz; kullanıcı güvenilir bir kaynaktan hazırlanmış paketi seçmelidir.
 
-Başlangıçtaki altı gruba ek olarak katalog paketlerini içe aktararak atlası doldurmak mümkündür. Gelecek veri sağlayıcıları kaynak lisanslarını ve görsel kullanım izinlerini ayrı ayrı denetlemelidir. Dünyanın bütün para geçmişini kapsadığı doğrulanmadan hiçbir seri veya ülke eksiksiz aktarılmış sayılmaz.
+Başlangıçtaki 20 gruba ek olarak katalog paketlerini içe aktararak atlası doldurmak mümkündür. Gelecek veri sağlayıcıları kaynak lisanslarını ve görsel kullanım izinlerini ayrı ayrı denetlemelidir. Dünyanın bütün para geçmişini kapsadığı doğrulanmadan hiçbir seri veya ülke eksiksiz aktarılmış sayılmaz.
 
 ## Görsel ve ayrıntı paketi
 

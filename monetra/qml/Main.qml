@@ -56,7 +56,7 @@ ApplicationWindow {
     }
     function displayValue() {
         if (backend.stats.value === null || backend.stats.value === undefined) return "—"
-        return Number(backend.stats.value).toLocaleString(Qt.locale("tr_TR"),"f",2)+" TL"
+        return Number(backend.stats.value).toLocaleString(Qt.locale("tr_TR"),"f",2)+" "+backend.stats.base
     }
     function openEditor(record) {
         editor.record=record || ({})
@@ -72,12 +72,14 @@ ApplicationWindow {
         mint.text=record.mint||""
         method.text=record.method||""
         acquired.text=record.acquired||""
+        editor.more=[];editor.removed=[]
         editor.front=""
         editor.back=""
         editor.open()
     }
     Connections {
         target: backend
+        function onSaved(){editor.close();advanced.reset();root.navigate("Tüm Koleksiyon")}
         function onMessage(text) { root.notice=text; noticeTimer.restart() }
     }
     Timer { id: noticeTimer; interval: 8000; onTriggered: root.notice="" }
@@ -201,7 +203,7 @@ ApplicationWindow {
                     BodyText { text: backend.dark?"Koyu tema":"Açık tema"; Layout.fillWidth: true }
                     Switch { checked: backend.dark; onToggled: backend.setDark(checked) }
                 }
-                MutedText { text: "v0.2.0 · Geliştirme sürümü"; Layout.fillWidth: true }
+                MutedText { text: "v0.3.0 · Geliştirme sürümü"; Layout.fillWidth: true }
             }
         }
 
@@ -330,9 +332,15 @@ ApplicationWindow {
                                         ColumnLayout {
                                             Heading { text: root.linked.title || "Katalog serisi bağlanmadı" }
                                             Action {visible:!!root.item.id;text:"Seri bağlantısını düzenle";onClicked:linkDialog.open()}
-                                            MutedText { text: root.linked.id ? root.linked.line+" · "+root.linked.position+". kupür · "+root.linked.issuer : "Atlas içindeki uygun katalog varyantından koleksiyon kaydı oluşturabilirsiniz."; Layout.fillWidth: true }
+                                            MutedText { text: root.linked.id ? root.linked.line+" · "+root.linked.position+". kupür · "+root.linked.issuer+" · "+root.linked.variants.filter(v=>v.owned>0).length+"/"+root.linked.variants.length+" varyant" : "Atlas içindeki uygun katalog varyantından koleksiyon kaydı oluşturabilirsiniz."; Layout.fillWidth: true }
                                         }
                                         ColumnLayout {
+                                            ListView {
+                                                Layout.fillWidth:true;Layout.preferredHeight:54;visible:count>0
+                                                model:backend.gallery;orientation:ListView.Horizontal;clip:true;spacing:8
+                                                delegate:Image {required property var modelData;source:modelData.thumb;width:80;height:52;fillMode:Image.PreserveAspectFit;asynchronous:true
+                                                    TapHandler {onTapped:{enlarged.source=modelData.url;zoom.open()}}}
+                                            }
                                             BodyText { text: "Sahip olunan adet: "+(root.item.quantity || 0) }
                                             MutedText { text: "Katalog eşleşmesi, aynı kupürün farklı tasarımlarını ayırt eder."; Layout.fillWidth: true }
                                         }
@@ -365,7 +373,7 @@ ApplicationWindow {
                             ColumnLayout {
                                 anchors.fill: parent; anchors.margins: 12
                                 Heading { text: "Koleksiyon Değerleri"; Layout.fillWidth: true }
-                                MutedText { text: "Tahmini piyasa değeri (TRY)" }
+                                MutedText { text: "Tahmini piyasa değeri ("+backend.stats.base+")" }
                                 Label { text: root.displayValue(); color: root.ink; font.pixelSize: 25; font.bold: true }
                                 MutedText { text: (backend.stats.valued || 0)+" / "+(backend.stats.total || 0)+" parça değerli"; Layout.fillWidth: true }
                             }
@@ -419,6 +427,7 @@ ApplicationWindow {
                                 }
                                 Label { anchors.centerIn: parent; visible: seriesList.count===0; text: "Katalog kaydı bulunmuyor."; color: root.muted }
                             }
+                            Action {text:"Numista’da ara"; Layout.fillWidth:true;onClicked:{remoteQuery.text=search.text;remote.open()}}
                             Action { text: "Katalog JSON içe aktar"; primary: true; Layout.fillWidth: true; onClicked: catalogDialog.open() }
                         }
                     }
@@ -427,9 +436,9 @@ ApplicationWindow {
                         ColumnLayout {
                             anchors.fill: parent; anchors.margins: 16; spacing: 10
                             Heading { text: root.series.id ? root.series.country+" — "+root.series.title:"Emisyon serileri"; font.pixelSize: 24; Layout.fillWidth: true }
-                            MutedText { text: root.series.id ? (root.series.description || "")+"\n"+(root.series.start_year || "?")+" – "+(root.series.end_year || "?")+" · "+(root.series.coverage==="complete"?"Tam katalog beyanı":"Kısmi katalog") : "Atlas verisi kişisel koleksiyondan bağımsızdır. Henüz doğrulanmış başlangıç veri paketi eklenmedi."; Layout.fillWidth: true }
+                            MutedText { text: root.series.id ? (root.series.description || "")+"\n"+(root.series.start_year || "?")+" – "+(root.series.end_year || "?")+" · "+(root.series.coverage==="complete"?"Tam katalog beyanı":"Kısmi katalog") : "Atlas verisi kişisel koleksiyondan bağımsızdır. Eşleşen seri bulunamadı. Aramayı veya filtreleri değiştirin."; Layout.fillWidth: true }
                             MutedText { text: root.series.source_url ? "Kaynak beyanı: "+root.series.source_url+" · "+root.series.checked_on : ""; Layout.fillWidth: true; visible: !!root.series.id }
-                            BodyText {text:backend.extra.summary.line+"     "+backend.extra.summary.owned+" / "+backend.extra.summary.count+" kupür"; Layout.fillWidth:true}
+                            BodyText {text:backend.extra.summary.line+"     "+backend.extra.summary.owned+" / "+backend.extra.summary.count+" kupür   ·   "+backend.variants.filter(v=>v.owned>0).length+" / "+backend.variants.length+" varyant"; Layout.fillWidth:true}
                             RowLayout {
                                 ComboBox {id:ownership; model:["Tüm kupürler","Eksikler","Koleksiyonumda"]}
                                 ComboBox {id:circulation;model:["Tüm dönemler","Tedavülde","Tedavülden kalkmış","Doğrulanmadı"]}
@@ -471,7 +480,10 @@ ApplicationWindow {
                 Card {
                     ColumnLayout {
                         anchors.fill: parent; anchors.margins: 20; spacing: 12
-                        Heading { text: "Değer Analizi"; font.pixelSize: 24 }
+                        RowLayout {
+                            Heading { text:"Değer Analizi";font.pixelSize:24;Layout.fillWidth:true }
+                            Action {text:"ECB kurlarını güncelle";onClicked:backend.run("fx",{})}
+                        }
                         MutedText { text: "Değerlemeler parça başına ve kaynak belirterek kaydedilir. En son girilen tarihli kurlar toplamda kullanılır. Kuru eksik olanlar dışarıda kalır."; Layout.fillWidth: true }
                         ComboBox { id: estimateItem; Layout.fillWidth: true; model: backend.items.map(i=>i.country+" · "+i.denomination+" "+i.currency+" · "+(i.serial||i.year||i.id.slice(0,6))); enabled: backend.items.length>0 }
                         TextField { id: estimateAmount; Layout.fillWidth: true; placeholderText: "Parça başına tahmini tutar" }
@@ -499,14 +511,14 @@ ApplicationWindow {
                                 MutedText {text:modelData.dated}
                             }
                         }
-                        BodyText {text:"Alış bedeli toplamı · "+(backend.stats.purchase||"—")+" TL   ("+backend.stats.purchase_count+" parça)"}
+                        BodyText {text:"Alış bedeli toplamı · "+(backend.stats.purchase||"—")+" "+backend.stats.base+"   ("+backend.stats.purchase_count+" parça)"}
                         ListView {
                             Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:5
                             model:backend.extra.rates.concat(backend.extra.history)
                             delegate:BodyText {width:ListView.view.width;textFormat:Text.PlainText;text:modelData.dated+" · "+(modelData.code?"Kur 1 "+modelData.code+" = "+modelData.amount+" TL":modelData.country+" "+modelData.denomination+" "+modelData.unit+"   "+(modelData.kind==="purchase"?"Alış":"Tahmin")+" "+modelData.amount+" "+modelData.currency)+" · "+modelData.source}
                         }
-                        Heading { text: "TRY toplamı: "+root.displayValue() }
-                        MutedText { text: (backend.stats.valued || 0)+" / "+(backend.stats.total || 0)+" parça TRY cinsinden değerlendirildi." }
+                        Heading { text: "Toplam · "+root.displayValue() }
+                        MutedText { text: (backend.stats.valued || 0)+" / "+(backend.stats.total || 0)+" parça "+backend.stats.base+" cinsinden değerlendirildi." }
                         Item { Layout.fillHeight: true }
                     }
                 }
@@ -553,12 +565,14 @@ ApplicationWindow {
     Dialog {
         id: editor
         property var record: ({})
+        property var more:[]
+        property var removed:[]
         property url front: ""
         property url back: ""
         anchors.centerIn: parent
         width: Math.min(root.width-80,700); modal: true
         title: record.id?"Para kaydını düzenle":"Yeni para kaydı"
-        closePolicy: Popup.CloseOnEscape
+        closePolicy: backend.extra.busy?Popup.NoAutoClose:Popup.CloseOnEscape
         contentItem: ColumnLayout {
             spacing: 9
             RowLayout {
@@ -585,33 +599,45 @@ ApplicationWindow {
                 TextField {id:method;placeholderText:"Edinme yöntemi";Layout.fillWidth:true}
                 TextField {id:acquired;placeholderText:"Edinme tarihi (YYYY-AA-GG)";Layout.fillWidth:true}
             }
-            TextArea { id: notesField; placeholderText: "Kişisel notlar"; Layout.fillWidth: true; Layout.preferredHeight: 100; wrapMode: TextEdit.Wrap }
+            TextArea { id: notesField; placeholderText: "Kişisel notlar"; Layout.fillWidth: true; Layout.preferredHeight: 65; wrapMode: TextEdit.Wrap }
             RowLayout {
                 Layout.fillWidth: true
                 Action { text: editor.front.toString()!==""?"Ön yüz seçildi":"Ön yüz seç"; Layout.fillWidth: true; onClicked: frontDialog.open() }
                 Action { text: editor.back.toString()!==""?"Arka yüz seçildi":"Arka yüz seç"; Layout.fillWidth: true; onClicked: backDialog.open() }
             }
+            RowLayout {
+                Action {text:"Ek fotoğraflar ("+editor.more.length+")";onClicked:moreFiles.open()}
+                ListView {
+                    id:existing;orientation:ListView.Horizontal;clip:true;Layout.fillWidth:true;Layout.preferredHeight:60;spacing:8
+                    model:editor.record.id?backend.gallery.filter(v=>editor.removed.indexOf(v.original)<0):[]
+                    delegate:Row {
+                        required property var modelData
+                        Image {width:66;height:55;fillMode:Image.PreserveAspectFit;source:modelData.thumb;asynchronous:true
+                            TapHandler {onTapped:{enlarged.source=modelData.url;zoom.open()}}}
+                        Action {text:"×";onClicked:editor.removed=editor.removed.concat([modelData.original])}
+                    }
+                }
+            }
+            ProgressBar {visible:backend.extra.busy;indeterminate:true;Layout.fillWidth:true}
             MutedText { text: "Fotoğraflar yerel arşive kopyalanır; PNG, JPEG ve WebP desteklenir. Katalog eşleşmesi zorunlu değildir."; Layout.fillWidth: true }
             MutedText { text: root.notice; Layout.fillWidth: true; visible: root.notice.length>0 }
             RowLayout {
                 Layout.alignment: Qt.AlignRight
-                Action { text: "Vazgeç"; onClicked: editor.close() }
+                Action { text: "Vazgeç"; enabled:!backend.extra.busy; onClicked: editor.close() }
                 Action {
-                    text: "Kaydet"; primary: true
+                    text: "Kaydet"; primary: true;enabled:!backend.extra.busy
                     onClicked: {
-                        if (backend.save({id:editor.record.id || "",variant_id:editor.record.variant_id || "",
+                        backend.run("save",{record:{id:editor.record.id || "",variant_id:editor.record.variant_id || "",
                                      country:countryField.text,currency:currencyField.text,denomination:denominationField.text,
                                      kind:typeField.currentIndex===1?"coin":"banknote",year:yearField.text,
                                      serial:serial.text,mint:mint.text,method:method.text,acquired:acquired.text,quantity:quantityField.value,condition:conditionField.currentText,notes:notesField.text},
-                                     editor.front,editor.back)) {
-                            editor.close()
-                            root.navigate("Tüm Koleksiyon")
-                        }
+                                     front:editor.front.toString(),back:editor.back.toString(),more:editor.more,removed:editor.removed})
                     }
                 }
             }
         }
     }
+    Files.FileDialog {id:moreFiles;fileMode:Files.FileDialog.OpenFiles;title:"Ek fotoğraflar";nameFilters:["Fotoğraflar (*.jpg *.jpeg *.png *.webp)"];onAccepted:editor.more=Array.from(selectedFiles,x=>x.toString())}
     Files.FileDialog { id: frontDialog; title: "Ön yüz fotoğrafı"; nameFilters: ["Fotoğraflar (*.jpg *.jpeg *.png *.webp)"]; onAccepted: editor.front=selectedFile }
     Files.FileDialog { id: backDialog; title: "Arka yüz fotoğrafı"; nameFilters: ["Fotoğraflar (*.jpg *.jpeg *.png *.webp)"]; onAccepted: editor.back=selectedFile }
     Files.FileDialog { id: catalogDialog; title: "Katalog veri paketi"; nameFilters: ["JSON (*.json)"]; onAccepted: backend.run("catalog",{url:selectedFile.toString()}) }
@@ -646,18 +672,35 @@ ApplicationWindow {
         defaultSuffix:["xlsx","pdf","csv"][selectedNameFilter.index]
         onAccepted:backend.run("report",{url:selectedFile.toString()})
     }
+    Files.FolderDialog {
+        id:locationPicker;title:"Koleksiyonun ve fotoğrafların kaydedileceği üst klasör"
+        onAccepted:locationChoice.text=selectedFolder.toString()
+    }
     Dialog {
-        id:prefs;title:"Koleksiyon tercihleri";width:440;modal:true;anchors.centerIn:parent
-        standardButtons:Dialog.Ok|Dialog.Cancel
-        onOpened:{collectionName.text=backend.extra.name;automatic.checked=backend.extra.auto;darkOption.checked=backend.dark}
+        id:prefs;title:"Koleksiyon tercihleri";width:540;modal:true;anchors.centerIn:parent
+
+        onOpened:{locationChoice.text="";collectionName.text=backend.extra.name;automatic.checked=backend.extra.auto;onlineRates.checked=backend.extra.auto_fx;baseUnit.currentIndex=Math.max(0,baseUnit.model.indexOf(backend.stats.base));darkOption.checked=backend.dark}
         ColumnLayout {
             width:parent.width
             TextField {id:collectionName;placeholderText:"Koleksiyon adı";Layout.fillWidth:true}
             CheckBox {id:darkOption;text:"Koyu tema"}
             CheckBox {id:automatic;text:"Günün ilk açılışında yedek al"}
-            MutedText {text:"Değerleme birimi TL. Fotoğraflar kullanıcı profilinizde saklanır. Telefon aktarımı yalnızca QR oluşturduğunuzda açılır.";Layout.fillWidth:true}
+            BodyText {text:"Toplamların gösterileceği para birimi"}
+            ComboBox {id:baseUnit;model:["TRY","EUR","USD","GBP","CHF","JPY","CAD","AUD","CNY","AZN"];Layout.fillWidth:true}
+            CheckBox {id:onlineRates;text:"Açılışta günde bir ECB kurlarını güncelle"}
+            MutedText {text:"Koleksiyon ve fotoğraf klasörü";Layout.fillWidth:true}
+            RowLayout {
+                TextField {id:locationChoice;readOnly:true;placeholderText:backend.extra.location;Layout.fillWidth:true}
+                Action {text:"Klasör seç";onClicked:locationPicker.open()}
+            }
+            MutedText {text:locationChoice.text?"Onayladığınızda koleksiyon ve fotoğraflar seçilen klasörün MonetraData alt klasörüne kopyalanır. Eski kopya ve yedekler yerinde kalır.":"Telefon aktarımı yalnızca QR oluşturduğunuzda açılır.";Layout.fillWidth:true}
+            RowLayout {
+                Layout.alignment:Qt.AlignRight
+                Action {text:"Vazgeç";onClicked:prefs.reject()}
+                Action {text:"Kaydet";primary:true;onClicked:prefs.accept()}
+            }
         }
-        onAccepted:{backend.setDark(darkOption.checked);backend.run("setup",{name:collectionName.text,auto:automatic.checked})}
+        onAccepted:{backend.setDark(darkOption.checked);backend.run("setup",{name:collectionName.text,auto:automatic.checked,base:baseUnit.currentText,auto_fx:onlineRates.checked});if(locationChoice.text)backend.run("relocate",{url:locationChoice.text})}
     }
     Dialog {
         id:wish;property var entry:({});title:"İstek listesine ekle";width:420;modal:true;anchors.centerIn:parent
@@ -734,5 +777,43 @@ ApplicationWindow {
             }
         }
         onAccepted:backend.run("link",{item:root.item.id,variant:choices.model[choices.currentIndex].id})
+    }
+
+    Dialog {
+        id:remote; title:"Numista · Çevrimiçi katalog";modal:true;anchors.centerIn:parent;width:Math.min(root.width-70,820);height:Math.min(root.height-60,670)
+        property var responseData:backend.extra.online
+        function requestPage(page){backend.run("online",{query:remoteQuery.text,category:remoteKind.currentIndex?"coin":"banknote",page:page})}
+        contentItem:ColumnLayout {
+            MutedText {Layout.fillWidth:true;text:"Yalnızca yazdığınız sorgu, tür ve sayfa Numista’ya iletilir. API anahtarınızın kotası kullanılır. Sonuçlar otomatik kaydedilmez."}
+            RowLayout {
+                TextField {id:remoteQuery;Layout.fillWidth:true;placeholderText:"Örn. Azerbaijan 20 manat";maximumLength:120}
+                ComboBox {id:remoteKind;model:["Banknot","Madeni para"]}
+                Action {primary:true;text:"Ara";enabled:!backend.extra.busy && remoteQuery.text.trim().length>0;onClicked:remote.requestPage(1)}
+            }
+            ProgressBar {visible:backend.extra.busy;indeterminate:true;Layout.fillWidth:true}
+            MutedText {text:root.notice;Layout.fillWidth:true}
+            BodyText {text:remote.responseData.query?remote.responseData.query+" · "+remote.responseData.total+" sonuç":"";Layout.fillWidth:true}
+            ListView {
+                id:onlineRows;model:remote.responseData.rows||[];clip:true;Layout.fillWidth:true;Layout.fillHeight:true;spacing:8
+                delegate:RowLayout {
+                    required property var modelData
+                    width:onlineRows.width
+                    ColumnLayout {
+                        Layout.fillWidth:true
+                        BodyText {text:modelData.title;Layout.fillWidth:true}
+                        MutedText {text:modelData.issuer+" · "+modelData.years+" · N° "+modelData.id;Layout.fillWidth:true}
+                    }
+                    Action {text:"Numista’da aç";onClicked:Qt.openUrlExternally(modelData.url)}
+                }
+            }
+            RowLayout {
+                enabled:!backend.extra.busy && remoteQuery.text===remote.responseData.query && remote.responseData.category===(remoteKind.currentIndex?"coin":"banknote")
+                Action {text:"Önceki";enabled:remote.responseData.page>1;onClicked:remote.requestPage(remote.responseData.page-1)}
+                BodyText {text:"Sayfa "+(remote.responseData.page||1)}
+                Action {text:"Sonraki";enabled:remote.responseData.page*20<remote.responseData.total;onClicked:remote.requestPage(remote.responseData.page+1)}
+                Item {Layout.fillWidth:true}
+            }
+            Action {text:"Kapat";onClicked:remote.close()}
+        }
     }
 }

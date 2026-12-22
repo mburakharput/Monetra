@@ -5,11 +5,11 @@ Tasarım referansı: Monetra'nın onaylı koyu masaüstü eskizi. Açık tema da
 ## İlk mimari
 - Python 3.12, PySide6, QML, SQLite.
 - Sorumluluklar: QML görünümü, QObject köprüsü, veri deposu, resim servisi.
-- Şema v3 ve v1–v2 geçişleri SQLite user_version ile denetlenir. Sonraki sürümler için ileri yönlü geçişler ve geri yükleme testi zorunlu. Daha sonraki ORM/Alembic geçişi mevcut kullanıcı verilerini korumalı.
+- Şema v4 ve v1–v3 geçişleri SQLite user_version ile denetlenir. Sonraki sürümler için ileri yönlü geçişler ve geri yükleme testi zorunlu. Daha sonraki ORM/Alembic geçişi mevcut kullanıcı verilerini korumalı.
 - Nominal değerler ve değerlemeler Decimal uyumlu metin olarak saklanır. Yerel kullanıcı verisi depo dışında.
 - Katalog kimliği ve fiziksel koleksiyon örneği ayrıdır. Bir serideki tek varyantın çok sayıda kopyası seri tamamlanma oranını artırmaz.
 
-## Hedef kapsam (kısmen uygulandı, 0.2.0 durumunu README üzerinden izleyin)
+## Hedef kapsam (kısmen uygulandı, 0.3.0 durumunu README üzerinden izleyin)
 1. İlk arayüzün Windows ortamında gerçek görsel doğrulaması: 100/125/150% DPI, uzun metin, klavye erişilebilirliği, responsive QML ve orijinal simgenin ikon boyutları.
 2. Katalog sağlayıcıları: ülke/ihraç otoritesi/tarihsel sınırlar, para reformları, emisyon ve kupürler, varyantlar; merkez bankası önceliği; alan düzeyinde kaynaklar, lisanslı ön/arka yüz görselleri, veri kapsamı ve eşleşme doğrulaması. Atlas tüm ülkelerin tarihsel ve güncel banknot/madeni paralarını koleksiyondan bağımsız gösterir. Veri kapsamı dürüst belirtilir.
 3. Koleksiyon: fiziksel örnek/lot ayrımı, kondisyon, seri numarası, darphane, istek listesi, kapsamı belirtilmiş kupür ve varyant tamamlama; mevcut kayda katalog eşleşmesi ekleme.
@@ -26,8 +26,12 @@ Tasarım referansı: Monetra'nın onaylı koyu masaüstü eskizi. Açık tema da
 - Görsellerin kullanma izni incelenir; katalog görselleri kişisel fotoğraflardan ayrılır.
 - Gerçek kullanıcı verileri, kimlik bilgileri, tokenlar, kişisel fotoğraflar depoya gönderilmez.
 
-## 0.2.0 doğrulama sınırları
+## 0.3.0 doğrulama sınırları
 
 Linux üzerinde Qt offscreen ve sentetik kayıtlar kullanıldı. Optik okuma testi sade, yapay bir 20 MANAT görseli kullanır. Gerçek banknot ve madeni para doğruluğu ölçülmedi. Telefon uçları FastAPI istemcisiyle kontrol edildi. Windows paketinin temiz bir bilgisayarda açılması, fiziksel ağ testi, büyük katalog performansı ve tasarımla farklı DPI değerlerinde karşılaştırma açık.
 
-İlk sürümün SQLite katmanı korunuyor. Profil, TRY tabanlı değerleme ve fotoğraf kökü için varsayılanlar kullanılıyor. Kapsamlı çevrimiçi katalog sağlayıcıları, sürekli veri doğrulama, otomatik kur güncelleme, tüm dünyaya ait lisanslı fotoğraf ve tarihçe paketi, özel para sınıflandırma modeli, alternatif depolama konumları ve kurulum paketi henüz yok. Uygulama verileri günlük yedek seçeneğiyle yerelde saklanır. Ayrı bir fiziksel ortama düzenli kopya alın.
+## 0.3.0 kapsamı
+
+SQLite depolama katmanı korunuyor. Ek fotoğraf yönetimi, klasör seçimi, arka planda kayıt, tercih edilen para biriminde toplamlar, isteğe bağlı ECB güncellemesi ve Numista araması eklendi. Sağlayıcı testlerinde sabit örnek yanıtlar kullanıldı. Canlı servisler ve Inno Setup kurulum çıktısı ayrıca doğrulanmalı.
+
+Dünya çapında eksiksiz tarihçe ve lisanslı görseller, sürekli kaynak doğrulaması, gerçek para fotoğraflarıyla ölçülmüş bir sınıflandırma modeli ve bağımsız mobil uygulama henüz yok. Telefon arayüzü yerel ağdaki masaüstü uygulamasına fotoğraf aktarmak için kullanılır.

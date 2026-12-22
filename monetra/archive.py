@@ -16,12 +16,13 @@ def check(folder):
         if (
             db.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
             or db.execute("PRAGMA foreign_key_check").fetchone()
-            or db.execute("PRAGMA user_version").fetchone()[0] not in (2, 3)
+            or db.execute("PRAGMA user_version").fetchone()[0] not in (2, 3, 4)
         ):
             raise ValueError("Yedek bütünlük kontrolü başarısız.")
-        for row in db.execute(
-            "SELECT front_path,back_path,front_preview,back_preview FROM item"
-        ):
+        query = "SELECT front_path,back_path,front_preview,back_preview FROM item"
+        if db.execute("PRAGMA user_version").fetchone()[0] >= 4:
+            query += " UNION ALL SELECT original,preview,NULL,NULL FROM photo"
+        for row in db.execute(query):
             for rel in row:
                 if rel and (
                     not re.fullmatch(

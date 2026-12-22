@@ -9,9 +9,11 @@ from .images import import_photo
 
 class Controller(QObject):
     changed = Signal()
+    saved = Signal()
     message = Signal(str)
 
-    def __init__(self, root):
+    def __init__(self, root, home=None):
+        self.home = Path(home or root)
         super().__init__()
         self.root = Path(root)
         self.store = Store(self.root / "collection.sqlite3")
@@ -34,6 +36,8 @@ class Controller(QObject):
             ip = ""
         self.pair = None
         self._extra = dict(
+            location=str(self.root),
+            online={},
             qr="",
             busy=False,
             result={},
@@ -51,6 +55,8 @@ class Controller(QObject):
             ).exists()
         ):
             QTimer.singleShot(0, lambda: self.run("auto", {}))
+        else:
+            QTimer.singleShot(0, self.autoRates)
         self.photo_root = self.root / "photos"
         self._dark = self.store.get_setting("theme", "dark") != "light"
         self._filters = {}
@@ -64,6 +70,13 @@ class Controller(QObject):
         self._selected_series = ""
         self._variants = []
         self.refresh()
+
+    def autoRates(self):
+        if (
+            self.store.get_setting("auto_fx", "0") == "1"
+            and self.store.get_setting("last_fx", "") != self._extra["today"]
+        ):
+            self.run("fx", {})
 
     def _photo_url(self, rel):
         if not rel:
@@ -164,6 +177,7 @@ class Controller(QObject):
             ]
         self._extra.update(
             rates=rates,
+            auto_fx=self.store.get_setting("auto_fx", "0") == "1",
             wishes=self.store.wishes(),
             history=self.store.history(),
             setup=self.store.get_setting("setup", "") == "yes",
@@ -239,31 +253,53 @@ class Controller(QObject):
         self._extra["summary"] = summary(self._variants)
         self.changed.emit()
 
-    @Slot("QVariantMap", QUrl, QUrl, result=bool)
-    def save(self, data, front, back):
-        if self._extra["busy"]:
-            return False
-        try:
-            old = next((r for r in self.store.items() if r["id"] == data.get("id")), {})
-            for face, url in (("front", front), ("back", back)):
-                if url.isLocalFile():
-                    original, preview = import_photo(url.toLocalFile(), self.photo_root)
-                else:
-                    original, preview = (
-                        old.get(face + "_path"),
-                        old.get(face + "_preview"),
-                    )
-                data[face + "_path"], data[face + "_preview"] = original, preview
-            ident = self.store.save_item(data)
-            self._selected = ident
-            self._filters = {}
-            self._search, self._kind = "", "all"
-            self.refresh()
-            self.message.emit("Koleksiyon kaydı kaydedildi.")
-            return True
-        except Exception as exc:
-            self.message.emit("Kayıt yapılamadı: " + str(exc))
-            return False
+    @Property("QVariantList", notify=changed)
+    def gallery(self):
+        ident = self.selected.get("id")
+        if not ident:
+            return []
+        return [
+            dict(
+                r,
+                url=self._photo_url(r["original"]),
+                thumb=self._photo_url(r["preview"]),
+            )
+            for r in self.store.photos(ident)
+        ]
+
+    def save_photos(self, args):
+        from PIL import Image
+        from datetime import datetime
+
+        data = args["record"]
+        old = next((r for r in self.store.items() if r["id"] == data.get("id")), {})
+        for face in ("front", "back"):
+            url = QUrl(args.get(face, ""))
+            if url.isLocalFile():
+                original, preview = import_photo(url.toLocalFile(), self.photo_root)
+            else:
+                original, preview = old.get(face + "_path"), old.get(face + "_preview")
+            data[face + "_path"], data[face + "_preview"] = original, preview
+        if data["front_path"] and data["front_path"] == data["back_path"]:
+            raise ValueError("İki yüzde aynı dosya var. Farklı fotoğraflar seçin.")
+        data["added"] = []
+        for uri in args.get("more", []):
+            path = QUrl(uri).toLocalFile()
+            original, preview = import_photo(path, self.photo_root)
+            with Image.open(path) as img:
+                try:
+                    captured = datetime.strptime(
+                        str(img.getexif().get_ifd(34665).get(36867)),
+                        "%Y:%m:%d %H:%M:%S",
+                    ).isoformat()
+                except (TypeError, ValueError, KeyError):
+                    captured = None
+            data["added"].append((original, preview, captured))
+        data["removed"] = args.get("removed", [])
+        return {
+            "id": self.store.save_item(data),
+            "message": "Koleksiyon kaydı kaydedildi.",
+        }
 
     @Slot(str)
     def remove(self, ident):
@@ -305,7 +341,6 @@ class Controller(QObject):
     def run(self, op, args):
         from .archive import snapshot, restore, report
         from .phone import Pair
-        from .recognize import analyze
         from datetime import datetime
         import threading
 
@@ -347,6 +382,8 @@ class Controller(QObject):
                 with self.store.connect() as db:
                     db.execute("DELETE FROM wish WHERE variant_id=?", (args["id"],))
             elif op == "setup":
+                self.store.set_setting("base", args.get("base", "TRY"))
+                self.store.set_setting("auto_fx", "1" if args.get("auto_fx") else "0")
                 self.store.set_setting("name", args["name"].strip() or "Monetra")
                 self.store.set_setting("auto", "1" if args["auto"] else "0")
                 self.store.set_setting("setup", "yes")
@@ -363,8 +400,19 @@ class Controller(QObject):
                     args["source"],
                     args["date"],
                 )
-            elif op in ("backup", "restore", "report", "recognize", "catalog", "auto"):
-                if op == "restore" and self.pair:
+            elif op in (
+                "relocate",
+                "fx",
+                "online",
+                "save",
+                "backup",
+                "restore",
+                "report",
+                "recognize",
+                "catalog",
+                "auto",
+            ):
+                if op in ("restore", "relocate") and self.pair:
                     self.pair.stop()
                     self._extra["qr"] = ""
                 path = Path(QUrl(args.get("url", "")).toLocalFile())
@@ -381,7 +429,29 @@ class Controller(QObject):
                 def work():
                     try:
                         result = {}
-                        if op == "auto":
+                        if op == "relocate":
+                            from .profile import relocate
+
+                            result = {
+                                "dest": str(relocate(self.home, self.store, path)),
+                                "message": "Yeni konum etkin. Önceki kopya korundu.",
+                            }
+                        elif op == "save":
+                            result = self.save_photos(args)
+                        elif op == "fx":
+                            from .providers import update_rates
+
+                            result = update_rates(self.store)
+                            self.store.set_setting(
+                                "last_fx", datetime.now().date().isoformat()
+                            )
+                        elif op == "online":
+                            from .providers import search_types
+
+                            result = search_types(
+                                args["query"], args["category"], int(args["page"])
+                            )
+                        elif op == "auto":
                             snapshot(
                                 self.store,
                                 self.root
@@ -397,6 +467,8 @@ class Controller(QObject):
                         elif op == "catalog":
                             self.store.import_catalog(path)
                         else:
+                            from .recognize import analyze
+
                             paths = [
                                 QUrl(args[k]).toLocalFile()
                                 for k in ("front", "back")
@@ -407,6 +479,11 @@ class Controller(QObject):
                             result = analyze(paths, self.store, self.photo_root)
                         self.done.emit((op, result, ""))
                     except Exception as exc:
+                        import logging
+
+                        logging.getLogger("monetra").warning(
+                            "İşlem başarısız %s (%s)", op, type(exc).__name__
+                        )
                         self.done.emit((op, {}, str(exc)))
 
                 threading.Thread(target=work, daemon=True).start()
@@ -420,12 +497,28 @@ class Controller(QObject):
     def finish(self, result):
         op, data, error = result
         self._extra["busy"] = False
+        if op == "relocate" and not error:
+            self.root = Path(data["dest"])
+            self.store = Store(self.root / "collection.sqlite3")
+            self.photo_root = self.root / "photos"
+            self._extra["location"] = str(self.root)
+        if op == "save" and not error:
+            self._selected = data["id"]
+            self._filters = {}
+            self._search, self._kind = "", "all"
+        if op == "online":
+            self._extra["online"] = data
         if op == "recognize":
             self._extra["result"] = data
         if op == "restore" and not error:
+            seed(self.store)
             self._dark = self.store.get_setting("theme", "dark") == "dark"
         self.refresh()
-        self.message.emit(error or "İşlem tamamlandı.")
+        self.message.emit(error or data.get("message") or "İşlem tamamlandı.")
+        if op == "save" and not error:
+            self.saved.emit()
+        if op == "auto":
+            self.autoRates()
 
     @Slot(str, str)
     def received(self, a, b):

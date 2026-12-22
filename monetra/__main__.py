@@ -6,17 +6,18 @@ from pathlib import Path
 
 def main():
     from PySide6.QtCore import QUrl, QStandardPaths, QCoreApplication
-    from PySide6.QtGui import QGuiApplication, QIcon
+    from PySide6.QtGui import QIcon
+    from PySide6.QtWidgets import QApplication
     from PySide6.QtQml import QQmlApplicationEngine
     from .controller import Controller
 
     import os
 
     os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Fusion")
-    app = QGuiApplication(sys.argv)
+    app = QApplication(sys.argv)
     QCoreApplication.setOrganizationName("Monetra")
     QCoreApplication.setApplicationName("Monetra")
-    QCoreApplication.setApplicationVersion("0.2.0")
+    QCoreApplication.setApplicationVersion("0.3.0")
     root = Path(
         QStandardPaths.writableLocation(
             QStandardPaths.StandardLocation.AppLocalDataLocation
@@ -29,7 +30,23 @@ def main():
     lock.setStaleLockTime(0)
     if not lock.tryLock(100):
         return 2
-    controller = Controller(root)
+    import logging
+    from logging.handlers import RotatingFileHandler
+    from .profile import active
+    from PySide6.QtWidgets import QMessageBox
+
+    logger = logging.getLogger("monetra")
+    logger.addHandler(
+        RotatingFileHandler(
+            root / "monetra.log", maxBytes=512000, backupCount=3, encoding="utf8"
+        )
+    )
+    try:
+        controller = Controller(active(root), root)
+    except Exception as exc:
+        logger.error("Başlangıç hatası %s", type(exc).__name__)
+        QMessageBox.critical(None, "Monetra", str(exc))
+        return 3
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("backend", controller)
     base = Path(__file__).parent

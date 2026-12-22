@@ -144,7 +144,7 @@ class Store:
             if version == 0:
                 db.executescript("BEGIN;\n" + SCHEMA + "\nCOMMIT;")
                 # Schema one was installed above.
-            elif version not in (1, 2, 3):
+            elif version not in (1, 2, 3, 4):
                 raise RuntimeError(
                     "Desteklenmeyen veritabanı sürümü; veri değiştirilmedi."
                 )
@@ -165,6 +165,12 @@ class Store:
                 CREATE TABLE detail(variant_id TEXT PRIMARY KEY REFERENCES variant(id), metadata TEXT NOT NULL,
                     front TEXT, back TEXT, license TEXT, credit TEXT, source_url TEXT NOT NULL);
                 PRAGMA user_version=3;
+                COMMIT;""")
+
+            if version < 4:
+                db.executescript("""BEGIN;
+                CREATE TABLE photo(item_id TEXT NOT NULL REFERENCES item(id) ON DELETE CASCADE, original TEXT NOT NULL, preview TEXT NOT NULL, captured TEXT, PRIMARY KEY(item_id,original));
+                PRAGMA user_version=4;
                 COMMIT;""")
 
     @contextmanager
@@ -265,7 +271,23 @@ class Store:
                 f"INSERT INTO item ({','.join(keys)}) VALUES ({','.join('?' for _ in keys)}) ON CONFLICT(id) DO UPDATE SET {update}",
                 tuple(values.values()),
             )
+            for f in data.get("added", []):
+                db.execute("INSERT OR IGNORE INTO photo VALUES (?,?,?,?)", (ident, *f))
+            for original in data.get("removed", []):
+                db.execute(
+                    "DELETE FROM photo WHERE item_id=? AND original=?",
+                    (ident, original),
+                )
         return ident
+
+    def photos(self, ident):
+        with self.connect() as db:
+            return [
+                dict(row)
+                for row in db.execute(
+                    "SELECT * FROM photo WHERE item_id=? ORDER BY rowid", (ident,)
+                )
+            ]
 
     def items(self, search="", kind="all", sort="new"):
         sort_sql = {
@@ -336,6 +358,12 @@ class Store:
                 for v in db.execute("SELECT * FROM rate ORDER BY dated")
             }
             rates["TRY"] = "1"
+            base = self.get_setting("base", "TRY")
+            r["base"] = base
+            r["rate_dates"] = {
+                v["code"]: v["dated"]
+                for v in db.execute("SELECT code,dated FROM rate ORDER BY dated")
+            }
             for kind in ("purchase", "estimate"):
                 total = Decimal(0)
                 count = 0
@@ -343,10 +371,14 @@ class Store:
                     """SELECT i.quantity,v.* FROM item i JOIN valuation v ON v.id=(SELECT id FROM valuation WHERE item_id=i.id AND kind=? ORDER BY dated DESC,id DESC LIMIT 1)""",
                     (kind,),
                 ):
-                    if v["currency"] in rates:
+                    if v["currency"] == base:
+                        total += Decimal(v["amount"]) * v["quantity"]
+                        count += v["quantity"]
+                    elif v["currency"] in rates and base in rates:
                         total += (
                             Decimal(v["amount"])
                             * Decimal(rates[v["currency"]])
+                            / Decimal(rates[base])
                             * v["quantity"]
                         )
                         count += v["quantity"]

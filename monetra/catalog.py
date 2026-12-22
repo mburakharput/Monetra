@@ -11,6 +11,13 @@ EU = "https://www.ecb.europa.eu/euro/banknotes/current/html/index.en.html"
 
 
 def seed(store):
+    from .expansion import expand
+
+    initial(store)
+    expand(store)
+
+
+def initial(store):
     if store.get_setting("starter1", ""):
         return
     doc = dict(schema=1, countries=[], currencies=[], series=[], variants=[])

@@ -190,6 +190,111 @@ class Workflow(unittest.TestCase):
                 win.grabWindow().scaledToWidth(850).save("/tmp/" + page + ".png")
         ctrl.setDark(False)
         app.processEvents()
+        from PySide6.QtCore import QEventLoop, QTimer, QUrl
+
+        detail = self.root / "extra.png"
+        Image.new("RGB", (400, 200), "blue").save(detail)
+        loop = QEventLoop()
+        ctrl.saved.connect(loop.quit)
+        messages = []
+        ctrl.message.connect(messages.append)
+        ctrl.run(
+            "save",
+            dict(
+                record=dict(
+                    country="Türkiye", currency="TL", denomination="1", kind="coin"
+                ),
+                front=QUrl.fromLocalFile(str(self.p)).toString(),
+                more=[QUrl.fromLocalFile(str(detail)).toString()],
+                removed=[],
+                back="",
+            ),
+        )
+        timer = QTimer(loop)
+        timer.timeout.connect(loop.quit)
+        timer.start(5000)
+        loop.exec()
+        timer.stop()
+        self.assertEqual(len(self.db.items()), 2, messages)
+        self.assertTrue(ctrl.selected["front_path"])
+        self.assertEqual(len(self.db.photos(ctrl.selected["id"])), 1)
         win.close()
         shiboken6.delete(engine)
         self.assertFalse(warnings, warnings)
+
+
+class AtlasUpgrade(unittest.TestCase):
+    def test_upgrade_without_changing_personal_data(self):
+        from monetra.catalog import initial
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Store(Path(tmp) / "collection.sqlite3")
+            initial(db)
+            self.assertEqual(len(db.index()), 38)
+            db.save_item(
+                dict(
+                    country="Türkiye",
+                    currency="Türk lirası",
+                    denomination="20",
+                    kind="banknote",
+                    variant_id="m-e9-20",
+                )
+            )
+            before = db.items()
+            seed(db)
+            seed(db)
+            self.assertEqual(db.items(), before)
+            self.assertEqual(len(db.index()), 96)
+            self.assertEqual(len(db.series()), 20)
+            self.assertEqual(len(db.variants("m-euro-coins")), 8)
+            self.assertEqual(summary(db.variants("m-gb-E"))["count"], 4)
+            self.assertEqual(len(db.variants("m-gb-E")), 10)
+            self.assertEqual(db.variants("m-aud-ng")[2]["issue_date"], "2019-10-09")
+
+    def test_extra_photos(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = Store(root / "collection.sqlite3")
+            image = root / "detail.png"
+            Image.new("RGB", (200, 160), "orange").save(image)
+            f, t = import_photo(image, root / "photos")
+            key = db.save_item(
+                dict(
+                    country="Türkiye",
+                    currency="TL",
+                    denomination="1",
+                    kind="coin",
+                    added=[(f, t, None)],
+                )
+            )
+            snapshot(db, root / "test.zip")
+            db.delete_item(key)
+            self.assertFalse(db.photos(key))
+            restore(db, root / "test.zip")
+            self.assertEqual(db.photos(key)[0]["original"], f)
+            db.save_item(dict(db.items()[0], removed=[f]))
+            self.assertFalse(db.photos(key))
+
+
+class ProfileTests(unittest.TestCase):
+    def test_profile_move_and_missing_drive(self):
+        from monetra.profile import active, relocate
+
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "original"
+            target = Path(tmp) / "new"
+            target.mkdir()
+            db = Store(home / "collection.sqlite3")
+            ident = db.save_item(
+                dict(country="X", currency="Y", kind="coin", denomination="1")
+            )
+            self.assertEqual(active(home), home)
+            dest = relocate(home, db, target)
+            self.assertEqual(active(home), dest)
+            self.assertTrue(db.path.exists())
+            self.assertEqual(Store(dest / db.path.name).items()[0]["id"], ident)
+            with self.assertRaises(ValueError):
+                relocate(home, db, target)
+            dest.rename(target / "gone")
+            with self.assertRaises(RuntimeError):
+                active(home)
