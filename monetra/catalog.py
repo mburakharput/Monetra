@@ -16,6 +16,8 @@ def seed(store):
     initial(store)
     expand(store)
     reforms(store)
+    from .turkey import install
+    install(store)
 
 
 def initial(store):

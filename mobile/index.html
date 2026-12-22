@@ -364,17 +364,32 @@
       render();
       scrollTo(0, 0);
     }
+    function describe(parent,v) {
+      const info = [v.issue_date && "Dolaşıma giriş · " + v.issue_date,
+                    v.legal_until && "Son geçerli gün · " + v.legal_until,
+                    v.facts].filter(Boolean);
+      if (info.length) {
+        const facts = node(parent, "small", info.join("\n"));
+        facts.style.whiteSpace = "pre-line";
+      }
+      for (const [caption,url] of [["Kaynak ↗",v.source_url],["Ayrıntı kaynağı ↗",v.detail_url]]) {
+        if (!url || !/^https?:\/\//.test(url)) continue;
+        const a=node(parent,"a",caption);
+        a.href=url; a.target="_blank"; a.rel="noopener noreferrer";
+        a.style.display="block";
+      }
+    }
     function position(v) {
-      const g = groups.get(v.series_id);
+      const g = [...new Set(groups.get(v.series_id).map(x=>x.denomination))];
       return (
-        g.indexOf(v) +
+        g.indexOf(v.denomination) +
         1 +
         ". sırada · " +
         g.length +
         " kupür · " +
-        g[0].denomination +
+        g[0] +
         " – " +
-        g.at(-1).denomination +
+        g.at(-1) +
         " " +
         v.currency
       );
@@ -413,9 +428,14 @@
           node(card, "h2", v.series);
           const tags = node(card, "div", "", "tags");
           let n = 0;
+          const goals = new Set(), completed = new Set();
           for (const x of group) {
             const owned = items.some((i) => i.variant_id === x.id);
-            if (owned) n++;
+            goals.add(x.denomination);
+            if (owned) {
+              n++;
+              completed.add(x.denomination);
+            }
             btn(
               tags,
               (owned ? "✓ " : "") + x.title,
@@ -423,9 +443,10 @@
               owned ? "owned" : "",
             );
           }
-          node(card, "small", n + " / " + group.length + " koleksiyonda");
-          const a = node(card, "a", "Kaynak ↗");
-          a.href = v.source_url;
+          node(card, "small", completed.size + "/" + goals.size + " kupür · " +
+            n + "/" + group.length + " varyant");
+          const a = node(card, "a", "Seri kaynağı ↗");
+          a.href = v.detail_url || v.source_url;
           a.target = "_blank";
           a.rel = "noopener noreferrer";
         }
@@ -440,7 +461,7 @@
           " banknot";
         for (const i of items) {
           const v = byId.get(i.variant_id);
-          if (!match([...fields.map((k) => i[k]), v?.series].join(" ")))
+          if (!match([...fields.map((k) => i[k]), v?.series, v?.title].join(" ")))
             continue;
           const card = node(list, "article", "", "card");
           node(
@@ -466,8 +487,9 @@
               };
             }
           if (v) {
-            node(card, "p", v.series + " · " + position(v));
+            node(card, "p", v.series + " · " + v.title + " · " + position(v));
             node(card, "small", v.status + " (" + v.checked_on + ")");
+            describe(card,v);
           }
           node(card, "p", [i.serial, i.notes].filter(Boolean).join(" · "));
           const actions = node(card, "div", "", "row");
@@ -497,6 +519,7 @@
       $("position").textContent = v
         ? position(v) + " · " + v.status + " (" + v.checked_on + ")"
         : "";
+      if (v) describe($("position"),v);
     }
     function edit(item = {}, variant = item.variant_id || "") {
       if (busy) return say("Fotoğraf hazırlanıyor.");

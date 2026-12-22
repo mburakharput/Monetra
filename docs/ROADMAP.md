@@ -43,3 +43,7 @@ Dünya çapında eksiksiz tarihçe ve lisanslı görseller, sürekli kaynak doğ
 ## 0.5.0
 
 Şema 1–4 geçişleri korunur. Şema 5, Alembic Operations ve SQLAlchemy bağlantısı üzerinden tek işlemde uygulanır. Kondisyon tabloları ORM, doğrulaması Pydantic kullanır. Kalan depolar sqlite3 kullanmaya devam eder. Dönemler, hedef istisnaları, kondisyon notu ve tarihsel dönüşüm eklendi. Windows kurulumu ve fiziksel telefon testi bekliyor.
+
+## 0.6.0
+
+Türkiye'nin E1–E7 grupları, Atlas tarih sorgusu, gruplanmış nominal değerlerin OCR sonrası ayrıştırılması ve Cep'te kupür ile varyant sayımlarının ayrılması eklendi. Eski koleksiyon ve istisna koruması, tarih sınırları ve kaynak çelişkileri için testler eklendi. Fiziksel cihaz testleri ve lisanslı katalog görselleri bekliyor.

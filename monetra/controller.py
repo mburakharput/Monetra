@@ -46,6 +46,7 @@ class Controller(QObject):
             front="",
             back="",
             today=datetime.now().date().isoformat(),
+            atlas_day="",
         )
         self.done.connect(self.finish)
         self.incoming.connect(self.received)
@@ -182,7 +183,7 @@ class Controller(QObject):
         if not any(x["id"] == self._selected_series for x in self._series):
             self._selected_series = self._series[0]["id"] if self._series else ""
         self._variants = (
-            self.store.variants(self._selected_series) if self._selected_series else []
+            self.atlas_rows(self._selected_series) if self._selected_series else []
         )
         with self.store.connect() as db:
             rates = [
@@ -263,10 +264,37 @@ class Controller(QObject):
         self._selected = ident
         self.changed.emit()
 
+    def atlas_rows(self, ident):
+        from datetime import date
+        from .storage import legal_status
+
+        rows = self.store.variants(ident)
+        if self._extra["atlas_day"]:
+            day = date.fromisoformat(self._extra["atlas_day"])
+            for row in rows:
+                row["status"] = legal_status(row, day)
+        return rows
+
+    @Slot(str)
+    def atlasDate(self, text):
+        from datetime import date
+
+        try:
+            day = date.fromisoformat(text.strip()) if text.strip() else None
+            if day and day > date.today():
+                raise ValueError
+        except ValueError:
+            self.message.emit(
+                "Bugün veya daha önceki bir tarihi YYYY-AA-GG biçiminde girin."
+            )
+            return
+        self._extra["atlas_day"] = day.isoformat() if day else ""
+        self.selectSeries(self._selected_series)
+
     @Slot(str)
     def selectSeries(self, ident):
         self._selected_series = ident
-        self._variants = self.store.variants(ident)
+        self._variants = self.atlas_rows(ident)
         self._extra["summary"] = summary(self._variants)
         self.changed.emit()
 

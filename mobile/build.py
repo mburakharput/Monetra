@@ -13,12 +13,17 @@ def build(target):
     with TemporaryDirectory() as temp:
         store = Store(Path(temp) / "atlas.sqlite")
         seed(store)
-        keys = "id series_id country currency kind series denomination title checked_on status source_url".split()
-        atlas = [{k: row[k] for k in keys} for row in store.index()]
+        keys = "id series_id country currency kind series denomination title checked_on status source_url issue_date legal_until exchange_until".split()
+        atlas = []
+        for series in store.series():
+            for row in store.variants(series["id"]):
+                row["series"] = series["title"]
+                atlas.append({k: row[k] for k in keys + ["facts", "detail_url"]})
     template = Path(__file__).with_name("index.html").read_text(encoding="utf8")
     symbol = Path("monetra/assets/monetra-96.png").read_bytes()
     html = template.replace("@LOGO@", base64.b64encode(symbol).decode()).replace(
-        "MONETRA_ATLAS_DATA", json.dumps(atlas, ensure_ascii=False).replace("<", r"\u003c")
+        "MONETRA_ATLAS_DATA",
+        json.dumps(atlas, ensure_ascii=False).replace("<", r"\u003c"),
     )
     Path(target).write_text(html, encoding="utf8")
 

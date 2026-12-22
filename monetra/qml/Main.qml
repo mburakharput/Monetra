@@ -206,7 +206,7 @@ ApplicationWindow {
                     BodyText { text: backend.dark?"Koyu tema":"Açık tema"; Layout.fillWidth: true }
                     Switch { checked: backend.dark; onToggled: backend.setDark(checked) }
                 }
-                MutedText { text: "v0.5.0 · Geliştirme sürümü"; Layout.fillWidth: true }
+                MutedText { text: "v0.6.0 · Geliştirme sürümü"; Layout.fillWidth: true }
             }
         }
 
@@ -338,10 +338,11 @@ ApplicationWindow {
                                                 BodyText { text: "Emisyon: "+(root.linked.title || "Katalog eşleşmesi yok"); Layout.fillWidth: true }
                                                 BodyText { text: "Tedavül: "+(root.linked.selected_variant ? root.linked.selected_variant.status : "Doğrulanmadı"); Layout.fillWidth: true }
                                                 BodyText { text: "Kondisyon: "+(root.item.condition || "—") }
+                                                BodyText {text:root.linked.selected_variant?.title||"";Layout.fillWidth:true;visible:!!root.linked.id}
                                             }
                                         }
                                         ColumnLayout {
-                                            Heading { text: root.linked.title || "Katalog serisi bağlanmadı" }
+                                            Heading { text: root.linked.title ? root.linked.title+" · "+root.linked.selected_variant.title:"Katalog serisi bağlanmadı";Layout.fillWidth:true }
                                             Action {visible:!!root.item.id;text:"Seri bağlantısını düzenle";onClicked:linkDialog.open()}
                                             MutedText { text: root.linked.id ? root.linked.line+" · "+root.linked.position+". kupür · "+root.linked.issuer+" · "+root.linked.variants.filter(v=>v.owned>0).length+"/"+root.linked.variants.length+" varyant" : "Atlas içindeki uygun katalog varyantından koleksiyon kaydı oluşturabilirsiniz."; Layout.fillWidth: true }
                                         }
@@ -487,8 +488,14 @@ ApplicationWindow {
                             MutedText { text: root.series.source_url ? "Kaynak beyanı: "+root.series.source_url+" · "+root.series.checked_on : ""; Layout.fillWidth: true; visible: !!root.series.id }
                             BodyText {text:targetText(backend.extra.summary)+" · "+backend.extra.summary.variants_owned+"/"+backend.extra.summary.targets+" varyant"; Layout.fillWidth:true}
                             RowLayout {
+                                TextField {id:asOf;placeholderText:"YYYY-AA-GG";Layout.preferredWidth:132;maximumLength:10;onAccepted:backend.atlasDate(text)}
+                                Action {text:"Tarihe bak";onClicked:backend.atlasDate(asOf.text)}
+                                Action {text:"Bugün";onClicked:{asOf.clear();backend.atlasDate("")}}
+                                BodyText {text:backend.extra.atlas_day||"Bugün";color:root.gold}
+                            }
+                            RowLayout {
                                 ComboBox {id:ownership; model:["Tüm kupürler","Eksikler","Koleksiyonumda","İstisnalar"]}
-                                ComboBox {id:circulation;model:["Tüm dönemler","Tedavülde","Tedavülden kalkmış","Doğrulanmadı","Sadece koleksiyonluk"]}
+                                ComboBox {id:circulation;model:["Tüm dönemler","Tedavülde","Tedavülden kalkmış","Doğrulanmadı","Sadece koleksiyonluk","Henüz tedavülde değil","Durum yeniden doğrulanmalı"]}
                             }
                             ListView {
                                 id: variantList
@@ -497,11 +504,11 @@ ApplicationWindow {
                                 delegate: Rectangle {
                                     id: variantTile
                                     required property var modelData
-                                    width: variantList.width; height: 110; radius: 9; color: root.inner
+                                    width: variantList.width; height: 120; radius: 9; color: root.inner
                                     RowLayout {
                                         anchors.fill: parent; anchors.margins: 12
                                         Rectangle {
-                                            Layout.preferredWidth: 100; Layout.fillHeight: true; radius: 8; color: root.panel
+                                            visible:root.width>=1300; Layout.preferredWidth: 100; Layout.fillHeight: true; radius: 8; color: root.panel
                                             Image {anchors.fill:parent;source:variantTile.modelData.front||"";fillMode:Image.PreserveAspectFit;asynchronous:true}
                                             Label { visible:!variantTile.modelData.front; anchors.centerIn: parent; color: root.gold; text: variantTile.modelData.denomination; font.pixelSize: 24; font.bold: true }
                                         }
@@ -514,7 +521,7 @@ ApplicationWindow {
                                         Action {text:"Detay";onClicked:{variantInfo.entry=variantTile.modelData;variantInfo.open()}}
                                         Action {text:"İste";visible:!variantTile.modelData.owned;onClicked:{wish.entry=variantTile.modelData;wish.open()}}
                                         Action {
-                                            text: "Koleksiyona ekle"; primary: true
+                                            text: root.width<1300?"Ekle":"Koleksiyona ekle"; primary: true
                                             onClicked: root.openEditor({variant_id:variantTile.modelData.id,country:variantTile.modelData.country,currency:variantTile.modelData.currency,denomination:variantTile.modelData.denomination,kind:variantTile.modelData.kind})
                                         }
                                     }
@@ -796,7 +803,7 @@ ApplicationWindow {
             }
             Action {visible:!!variantInfo.entry.detail_url;text:"Ayrıntı kaynağı";onClicked:Qt.openUrlExternally(variantInfo.entry.detail_url)}
             BodyText {text:root.series.issuer||"İhraç kurumu bilinmiyor"}
-            BodyText {text:variantInfo.entry.status||""}
+            BodyText {text:(backend.extra.atlas_day||"Bugün")+" · "+(variantInfo.entry.status||"")}
             BodyText {text:"İhraç "+(variantInfo.entry.issue_date||"—")+"   Son geçerli gün "+(variantInfo.entry.legal_until||"—")}
             BodyText {text:"Değişim sonu "+(variantInfo.entry.exchange_until||"—")+"   Katalog "+(variantInfo.entry.catalog_number||"—")}
             MutedText {text:variantInfo.entry.description||root.series.description||"";Layout.fillWidth:true;textFormat:Text.PlainText}

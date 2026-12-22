@@ -60,6 +60,24 @@ def signature(img):
     return cv2.resize(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (48, 32)).astype(float)
 
 
+def numbers_in(text):
+    """Preserve grouped denominations, avoid turning 20.000.000 into 20."""
+    from decimal import Decimal
+
+    values = set()
+    for token in re.findall(
+        r"(?<!\w)(?:\d{1,3}(?:[., \u00a0]\d{3})+(?!\d)|\d+(?:[,.]\d{1,2})?)(?!\w)", text
+    ):
+        if re.search(r"[., \u00a0]\d{3}$", token):
+            token = re.sub(r"\D", "", token)
+        if len(token) <= 20:
+            values.add(format(Decimal(token.replace(",", ".")).normalize(), "f"))
+    if re.search(r"\b50\s*kuru[şs]\b", text):
+        values.discard("50")
+        values.add("0.5")
+    return values
+
+
 def analyze(paths, store, folder):
     texts = []
     warnings = []
@@ -95,7 +113,7 @@ def analyze(paths, store, folder):
             warnings.append("OCR kullanılamadı. Görsel benzerlik deneniyor.")
             texts.append("")
     text = " ".join(texts).casefold()
-    numbers = set(re.findall(r"\b\d+\b", text))
+    numbers = numbers_in(text)
     from datetime import date
 
     years = sorted(
@@ -148,7 +166,7 @@ def analyze(paths, store, folder):
                 v["country"],
                 *{
                     "AZ": ["manat", "azərbaycan"],
-                    "TR": ["lira", "türkiye"],
+                    "TR": ["lira", "türkiye", "kuruş", "kurus"],
                     "EU": ["euro", "ευρω"],
                     "GB": ["sterling", "bank of england", "pounds", "pound"],
                     "AU": ["australia", "reserve bank of australia"],
@@ -176,6 +194,11 @@ def analyze(paths, store, folder):
             if years and v.get("issue_date") and v["issue_date"][:4] in years:
                 score = min(100, score + 5)
             candidates.append(dict(v, series=s["title"], score=score))
+    candidates.sort(key=lambda x: -x["score"])
+    if len(candidates) > 1 and candidates[0]["score"] == candidates[1]["score"]:
+        warnings.append(
+            "Birden fazla aday aynı puanda. Emisyon ve tertibi Atlas’tan kontrol edin."
+        )
     if len(paths) == 2:
         if paths[0] == paths[1] or np.array_equal(*signatures):
             warnings.append("Aynı görsel iki kez seçildi.")
@@ -186,5 +209,5 @@ def analyze(paths, store, folder):
         years=years,
         shape=shape,
         warnings=" ".join(warnings),
-        candidates=sorted(candidates, key=lambda x: -x["score"])[:8],
+        candidates=candidates[:8],
     )

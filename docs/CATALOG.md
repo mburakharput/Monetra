@@ -9,7 +9,7 @@ JSON kökünde `schema: 1` ve `countries`, `currencies`, `series`, `variants` li
 
 Tarih bilinmiyorsa null kullanılır. Tarihsel kayıtların durumu, tarih ve kaynak beyanı dışında tahmin edilmez. Kontrol tarihi eski olan güncel durum beyanları yeniden doğrulama gerektirir. Kaynak URL'si içe aktarımda ağdan otomatik doğrulanmaz; kullanıcı güvenilir bir kaynaktan hazırlanmış paketi seçmelidir.
 
-Başlangıçtaki 20 gruba ek olarak katalog paketlerini içe aktararak atlası doldurmak mümkündür. Gelecek veri sağlayıcıları kaynak lisanslarını ve görsel kullanım izinlerini ayrı ayrı denetlemelidir. Dünyanın bütün para geçmişini kapsadığı doğrulanmadan hiçbir seri veya ülke eksiksiz aktarılmış sayılmaz.
+Başlangıçtaki 27 gruba ek olarak katalog paketlerini içe aktararak atlası doldurmak mümkündür. Gelecek veri sağlayıcıları kaynak lisanslarını ve görsel kullanım izinlerini ayrı ayrı denetlemelidir. Dünyanın bütün para geçmişini kapsadığı doğrulanmadan hiçbir seri veya ülke eksiksiz aktarılmış sayılmaz.
 
 ## Görsel ve ayrıntı paketi
 
@@ -18,3 +18,9 @@ Kök seviyesindeki isteğe bağlı `details` dizisi mevcut bir varyanta veya ayn
 ## Dönemler ve kullanım türü
 
 İsteğe bağlı periods dizisinde id, country_id, currency_id, start, end, successor_id, factor, subunit, source_url ve checked_on alanları bulunur. Tarihler YYYY-AA-GG biçimindedir. factor, bir sonraki birime eşit eski birim sayısıdır. Para biriminin adının değiştiği gün ile fiziksel banknotun son geçerlilik günü ayrı tutulur. variants içinde collectible true ise yalnızca koleksiyonluk kayıt açılır. Bu durumda yasal tedavül beyanı girilmez.
+
+## Türkiye E1–E7
+
+[TCMB Sanal Müze](https://sanalmuze.tcmb.gov.tr/wps/wcm/connect/sanalmuze/tr/main%2Bmenu/Emisyon%2BGruplari/emisyon%2Bgruplari/) ve her tertibin kendi TCMB kartı 22 Aralık 2026 tarihinde karşılaştırıldı. 114 tertibin 84'ünde zorunlu tedavül sonu belirtiliyor. Diğer 30 kayıtta değişim tarihinden hareketle son geçerli gün tahmin edilmez. Kayıtlar 2005 öncesi lira biriminde tutulur. 50 kuruşun nominal değeri 0,5 liradır.
+
+11 kayıtta kaynak farkı bulundu. Tarihler farklıysa tekil kartın tarihi kullanılır ve iki değer de ayrıntılarda gösterilir. Ölçü çelişkisinde tek bir boyut seçilmez. Çekilme tarihi, zorunlu tedavül sonu ve zaman aşımı farklı olaylardır. Gruplardaki yıl aralığı ilk ve son tertibin ihraç yıllarını gösterir. Kaynak görselleri pakete dahil edilmez. Seri kapsamı kısmi kalır.
