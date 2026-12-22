@@ -24,3 +24,12 @@ Kök seviyesindeki isteğe bağlı `details` dizisi mevcut bir varyanta veya ayn
 [TCMB Sanal Müze](https://sanalmuze.tcmb.gov.tr/wps/wcm/connect/sanalmuze/tr/main%2Bmenu/Emisyon%2BGruplari/emisyon%2Bgruplari/) ve her tertibin kendi TCMB kartı 22 Aralık 2026 tarihinde karşılaştırıldı. 114 tertibin 84'ünde zorunlu tedavül sonu belirtiliyor. Diğer 30 kayıtta değişim tarihinden hareketle son geçerli gün tahmin edilmez. Kayıtlar 2005 öncesi lira biriminde tutulur. 50 kuruşun nominal değeri 0,5 liradır.
 
 11 kayıtta kaynak farkı bulundu. Tarihler farklıysa tekil kartın tarihi kullanılır ve iki değer de ayrıntılarda gösterilir. Ölçü çelişkisinde tek bir boyut seçilmez. Çekilme tarihi, zorunlu tedavül sonu ve zaman aşımı farklı olaylardır. Gruplardaki yıl aralığı ilk ve son tertibin ihraç yıllarını gösterir. Kaynak görselleri pakete dahil edilmez. Seri kapsamı kısmi kalır.
+
+## 0.11.0 · Çevrimdışı katalog fotoğrafları
+
+Azerbaycan 1000 AZM fotoğrafları Ilgar Rimazi, Wikimedia Commons, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Banknotlar Azərbaycan Respublikasının Mərkəzi Bankı. JPEG dosyaları değiştirilmeden dağıtılır.
+
+- 1993 [ön](https://commons.wikimedia.org/wiki/File:1000_manat_1993,_Azerbaijan_(obverse).jpg) ve [arka](https://commons.wikimedia.org/wiki/File:1000_manat_1993,_Azerbaijan_(reverse).jpg)
+- 2001 [ön](https://commons.wikimedia.org/wiki/File:1000_manat_2001,_Azerbaijan_(obverse).jpg) ve [arka](https://commons.wikimedia.org/wiki/File:1000_manat_2001,_Azerbaijan_(reverse).jpg)
+
+Katalog görselleri baskıya bağlıdır. Kişisel fotoğraf alanlarına veya telefon yedeğine kopyalanmaz.

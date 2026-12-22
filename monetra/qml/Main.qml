@@ -206,7 +206,7 @@ ApplicationWindow {
                     BodyText { text: backend.dark?"Koyu tema":"Açık tema"; Layout.fillWidth: true }
                     Switch { checked: backend.dark; onToggled: backend.setDark(checked) }
                 }
-                MutedText { text: "v0.10.0 · Geliştirme sürümü"; Layout.fillWidth: true }
+                MutedText { text: "v0.11.0 · Geliştirme sürümü"; Layout.fillWidth: true }
             }
         }
 
@@ -796,6 +796,12 @@ ApplicationWindow {
                         TapHandler {onTapped:{enlarged.source=variantInfo.entry[modelData]||"";zoom.open()}}
                     }
                 }
+            }
+            RowLayout {
+                visible:!!variantInfo.entry.license_url
+                Action {text:"Ön yüz ↗";onClicked:Qt.openUrlExternally(variantInfo.entry.front_source)}
+                Action {text:"Arka yüz ↗";onClicked:Qt.openUrlExternally(variantInfo.entry.back_source)}
+                Action {text:"Lisans ↗";onClicked:Qt.openUrlExternally(variantInfo.entry.license_url)}
             }
             MutedText {text:(variantInfo.entry.credit||"")+"  "+(variantInfo.entry.license||"");textFormat:Text.PlainText;Layout.fillWidth:true;visible:!!variantInfo.entry.credit}
             ScrollView {Layout.fillWidth:true;Layout.preferredHeight:108;visible:!!variantInfo.entry.facts

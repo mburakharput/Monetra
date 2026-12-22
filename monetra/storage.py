@@ -770,6 +770,8 @@ class Store:
         return {**series, "variants": variants, "selected_variant": selected}
 
     def variants(self, series_id):
+        from .artwork import attach
+
         with self.connect() as db:
             rows = [
                 dict(r)
@@ -784,6 +786,7 @@ class Store:
             ]
         for row in rows:
             row["status"] = legal_status(row)
+            attach(row)
             row["facts"] = "\n".join(
                 f"{key} · {value}"
                 for key, value in json.loads(row["metadata"] or "{}").items()

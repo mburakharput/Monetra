@@ -20,6 +20,21 @@ def build(target):
                 row["series"] = series["title"]
                 row["series_url"] = series["source_url"]
                 row["shared"] = series["shared"]
+                if row.get("license_url"):
+                    row["art"] = {
+                        k: row[k]
+                        for k in (
+                            "front",
+                            "back",
+                            "front_source",
+                            "back_source",
+                            "license_url",
+                            "credit",
+                            "license",
+                        )
+                    }
+                else:
+                    row["art"] = None
                 atlas.append(
                     {
                         k: row[k]
@@ -31,6 +46,7 @@ def build(target):
                             "code",
                             "description",
                             "shared",
+                            "art",
                         ]
                     }
                 )

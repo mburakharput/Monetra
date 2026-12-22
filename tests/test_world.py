@@ -157,3 +157,22 @@ class WorldAtlas(TestCase):
             },
             {"Reform dinarı", "Ekim dinarı"},
         )
+
+    def test_offline_reference_images(self):
+        import base64
+        from PIL import Image
+        from io import BytesIO
+
+        seed(self.store)
+        rows = [v for v in self.store.variants("world-az-old") if v["front"]]
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(len({v[k] for v in rows for k in ("front", "back")}), 4)
+        for v in rows:
+            for side in ("front", "back"):
+                with Image.open(
+                    BytesIO(base64.b64decode(v[side].split(",")[1]))
+                ) as img:
+                    self.assertGreaterEqual(img.width, 740)
+                    img.verify()
+                self.assertIn(v["id"][-4:], v[side + "_source"])
+        self.assertEqual(self.store.items(), [])

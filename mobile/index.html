@@ -120,6 +120,11 @@
       flex: 1;
       min-width: 0;
     }
+    .gallery {margin:12px 0 18px;font-size:13px;color:#b6c5dd}
+    .gallery h3 {margin:0 0 10px;color:#ffcd7c;font-size:16px}
+    .gallery button {display:block;width:100%;padding:0;margin:6px 0 12px;border:0;background:none;cursor:zoom-in}
+    .gallery img {display:block;width:100%;height:auto;border-radius:5px}
+    select {line-height:normal;min-height:44px}
     .card {
       background: #171f30;
       border: 1px solid #293750;
@@ -364,7 +369,26 @@
       render();
       scrollTo(0, 0);
     }
+    function gallery(parent,v) {
+      if (!v.art) return;
+      const panel=node(parent,"section","","gallery");
+      node(panel,"h3",v.title+" · Katalog");
+      for (const face of ["front","back"]) {
+        const label=face==="front"?"Ön yüz":"Arka yüz";
+        const a=node(panel,"a",label+" ↗");
+        a.href=v.art[face+"_source"];a.target="_blank";a.rel="noopener noreferrer";
+        const button=node(panel,"button");
+        button.type="button";
+        const img=node(button,"img");
+        img.src=v.art[face]; img.alt=label+" · Büyüt"; img.loading="lazy";
+        button.onclick=()=>{$("large").src=img.src;$("zoom").showModal()};
+      }
+      node(panel,"small",v.art.credit+" · ");
+      const license=node(panel,"a",v.art.license);
+      license.href=v.art.license_url;license.target="_blank";license.rel="noopener noreferrer";
+    }
     function describe(parent,v) {
+      gallery(parent,v);
       const info = [v.issue_date && "Dolaşıma giriş · " + v.issue_date,
                     v.legal_until && "Son geçerli gün · " + v.legal_until,
                     v.facts, v.description].filter(Boolean);
@@ -427,6 +451,7 @@
             "gold",
           );
           node(card, "h2", v.series);
+          for(const x of group) if(x.art && (!q || match(x.title) || !group.some(y=>match(y.title)))) gallery(card,x);
           const tags = node(card, "div", "", "tags");
           let n = 0;
           const goals = new Set(), completed = new Set();

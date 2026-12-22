@@ -4,7 +4,7 @@ Banknot ve madeni para koleksiyonu, fotoğraftan eşleşme önerileri ve dünya 
 
 ![Monetra](monetra/assets/monetra-192.png)
 
-## Windows için 0.10.0 geliştirme sürümü
+## Windows için 0.11.0 geliştirme sürümü
 
 Python 3.12 ile `Baslat.bat` dosyasını açın. İlk kurulumda internet gerekir. Yerel testler için `Test-Windows.ps1`, testten sonra taşınabilir klasör oluşturmak için `Build-Windows.ps1` kullanılır. Kurulum dosyası için Inno Setup 6.3 veya üstünün ISCC.exe programını PATH’e ekleyip PowerShell üzerinden `.\Build-Windows.ps1 -Installer` çalıştırın. Çıktı `dist` klasöründedir. GitHub Actions kullanılmaz.
 
