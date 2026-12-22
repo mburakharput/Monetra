@@ -1,12 +1,76 @@
-# Monetra
+<p align="center">
+  <img src="monetra/assets/monetra-192.png" alt="Monetra Logo" width="96" height="96" />
+</p>
 
-Banknot ve madeni para koleksiyonu, fotoğraftan eşleşme önerileri ve dünya paraları atlası.
+<h1 align="center">Monetra</h1>
 
-![Monetra](monetra/assets/monetra-192.png)
+<p align="center">
+  <strong>Windows ve mobil tarayıcı için kişisel banknot ve madeni para koleksiyonu, dünya paraları atlası, akıllı tanıma ve değer analizi.</strong>
+</p>
 
-## Windows için 0.11.0 geliştirme sürümü
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/PySide6-Qt6-41CD52?logo=qt&logoColor=white" alt="PySide6" />
+  <img src="https://img.shields.io/badge/ONNX%20Runtime-Local%20OCR-005CED" alt="ONNX Runtime" />
+  <img src="https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white" alt="Windows" />
+  <img src="https://img.shields.io/badge/Mobile-JavaScript-F7DF1E?logo=javascript&logoColor=black" alt="Mobile" />
+  <img src="https://img.shields.io/badge/Version-0.11.0%20dev-F59E0B" alt="Development version" />
+</p>
 
-Python 3.12 ile `Baslat.bat` dosyasını açın. İlk kurulumda internet gerekir. Yerel testler için `Test-Windows.ps1`, testten sonra taşınabilir klasör oluşturmak için `Build-Windows.ps1` kullanılır. Kurulum dosyası için Inno Setup 6.3 veya üstünün ISCC.exe programını PATH’e ekleyip PowerShell üzerinden `.\Build-Windows.ps1 -Installer` çalıştırın. Çıktı `dist` klasöründedir. GitHub Actions kullanılmaz.
+---
+
+## Öne Çıkan Özellikler
+
+- **Koleksiyon Yönetimi:** Banknot ve madeni paraların ön ve arka yüzleri, kondisyonu, seri numarası, edinme tarihi ve kişisel notları.
+- **Dünya Paraları Atlası:** Ülke, seri, kupür ve tarihsel dönem bilgileri; koleksiyon kayıtlarını atlasla ilişkilendirme.
+- **Akıllı Tanıma:** Yerel OCR ve fotoğraf benzerliği ile eşleşme önerileri; nihai doğrulama kullanıcıya aittir.
+- **Değer Analizi:** Alış bedeli, tahmini değer, değerleme geçmişi ve döviz kuru desteği.
+- **Monetra Cep:** Tarayıcı tabanlı mobil koleksiyon kaydı ve masaüstüne JSON aktarımı.
+- **Raporlama ve Yedekleme:** PDF, XLSX ve CSV dışa aktarma; yerel veritabanı ve fotoğraf arşivi yedekleme.
+
+---
+
+## Kurulum & Çalıştırma
+
+> **Gereksinimler:** Windows, Python 3.12. İlk kurulumda internet bağlantısı gerekir.
+
+```powershell
+git clone https://github.com/mburakharput/Monetra.git
+cd Monetra
+.\Baslat.bat
+```
+
+### Testleri Çalıştırma
+
+```powershell
+.\Test-Windows.ps1
+```
+
+### Windows Paketleme
+
+```powershell
+.\Build-Windows.ps1
+# Inno Setup 6.3+ ve PATH üzerinde ISCC.exe ile:
+.\Build-Windows.ps1 -Installer
+```
+
+Çıktılar `dist` klasöründedir. GitHub Actions kullanılmaz.
+
+> **Geliştirme durumu:** Windows paketleme ve gerçek telefon bağlantısı henüz cihaz üzerinde doğrulanmadı.
+
+---
+
+## Arayüz Tasarımı
+
+[Onaylı tasarım eskizi](docs/approved-interface-reference.png) — hedef arayüz tasarımıdır, çalışan uygulamanın ekran görüntüsü değildir.
+
+<p align="center">
+  <img src="docs/approved-interface-reference.png" alt="Monetra onaylı arayüz tasarım eskizi" width="850" />
+</p>
+
+---
+
+## Ayrıntılı Kullanım Rehberi
 
 - **Koleksiyon** bölümünden iki yüzü, ek ayrıntı fotoğraflarını, adet, kondisyon, darphane, seri numarası, edinme tarihi ve notları kaydedin. Seri numarası olan bir örnek tek parçadır.
 - **Atlas** içinden kupür seçerek kaydı bağlayın. Türkiye E1–E9, Azerbaycan manat ve qəpik grupları, Euro Bölgesi banknotları ve madeni paraları, Birleşik Krallık tarihî ve güncel banknotları, Avustralya, ABD, Kanada, Japonya, Gürcistan, Ermenistan, İran, Irak, Suriye, Bulgaristan, Yunanistan, Kazakistan, Özbekistan, Türkmenistan, Kırgızistan, Tacikistan, Moğolistan, Rusya ve Sovyetler Birliği seçkileriyle Balkanlar dahil 88 grupta toplam 562 kayıt vardır. Bu gruplar bütün tasarım ve baskı çeşitlerini kapsamaz. Görsel lisansları doğrulanmadan harici katalog resimleri paketlenmez. [Veri biçimi](docs/CATALOG.md)
@@ -17,9 +81,7 @@ Python 3.12 ile `Baslat.bat` dosyasını açın. İlk kurulumda internet gerekir
 - **Veri klasörü** ilk açılışta veya ayarlardan değiştirilebilir. Seçilen konumda yeni bir `MonetraData` klasörü oluşturulur. Eski koleksiyon, yedekler ve bekleyen aktarımlar önceki konumda kalır. Yeni kopyayı kullanırken harici diski bağlı tutun.
 - **Yedekleme** veritabanını ve fotoğraf arşivini kapsar. Kişisel arşivde silinen kayıtların resimleri de kalır. Bekleyen telefon aktarımları yedeklenmez. ZIP şifrelenmez. Yalnızca kendi güvenilir yedeğinizi geri yükleyin. Önceki koleksiyon backups klasöründe korunur. Otomatik yedek seçilirse günün ilk açılışında yerel kopya alınır.
 
-[Onaylı tasarım eskizi](docs/approved-interface-reference.png) · [Geliştirme notları](docs/ROADMAP.md)
-
-Windows paketleme ve gerçek telefon bağlantısı henüz cihaz üzerinde doğrulanmadı.
+---
 
 ## Monetra Cep
 
@@ -31,14 +93,32 @@ Windows paketleme ve gerçek telefon bağlantısı henüz cihaz üzerinde doğru
 
 Atlas durumu dosyanın üretildiği sıradaki kaynak kontrol tarihini yansıtır. Kaynak bağlantılarını açmak için internet gerekir.
 
-## 0.5.0 ile gelen değişiklikler
+---
+
+## Sürüm Notları
+
+### 0.5.0 ile gelen değişiklikler
 
 İlk açılışta v4 koleksiyonu v5 şemasına taşınır. Önceki uygulamayla tekrar kullanmanız gerekirse yükseltmeden önce v4 ZIP yedeği alın. Yedekleme ve Ayarlar bölümünde banknot ve madeni para kondisyon sıralamalarını ayrı ayrı düzenleyebilirsiniz. Mevcut kondisyonları değiştirmeden yeni seçenekler tanımlanır. Yeni değerlemeler, o andaki kondisyonu ve notu saklar. Geçmiş satırlarında değerleme günündeki veya önceki son bilinen kurlar, portföy toplamında son kayıtlı kurlar kullanılır.
 
 Atlas → Detay ekranından bir varyantı kişisel hedef dışında bırakabilirsiniz. Seri sırası korunur. Bir kupür ancak tüm varyantları hariç tutulursa hedeflerden çıkar. Fotoğraf şeridi varsa kişisel önizlemeyi, ardından katalog görselini kullanır. Görsel yoksa kupür değeri görünür. Ülkeler ekranında Türkiye ve Azerbaycan için para birimi dönemleri yer alır. Telefon aktarımına izin vermek sunucuyu başlatmaz. Sunucu QR oluşturulduğunda açılır.
 
-## 0.6.0 · Tarihsel Atlas
+### 0.6.0 · Tarihsel Atlas
 
 Dünya Paraları Atlası’nda seriyi seçin, YYYY-AA-GG biçiminde geçmiş bir tarih girip **Tarihe bak** düğmesine basın. Bu seçim yalnızca Atlas’taki durumları değiştirir. **Bugün** düğmesi güncel görünüme döner. **Detay** ile kaynak farklılıklarını ve tertip bilgilerini görebilirsiniz. E1–E7 tertip bazında, E8–E9 kupür bazında sunuluyor.
 
 Cep dosyasını değiştirirken önce eski dosyanın Aktarım bölümünden yedek alın. Yeni dosyada aynı bölümden içe aktarın. Tek bir nominal değerin farklı tertipleri aynı kupür sırasında, farklı varyantlar olarak sayılır.
+
+---
+
+## Önemli Belgeler
+
+- [Katalog veri biçimi](docs/CATALOG.md)
+- [Geliştirme notları](docs/ROADMAP.md)
+- [Onaylı arayüz tasarımı](docs/approved-interface-reference.png)
+
+---
+
+<p align="center">
+  <strong>Monetra</strong> · <a href="https://github.com/mburakharput/Software-Studio">Software Studio</a>
+</p>
