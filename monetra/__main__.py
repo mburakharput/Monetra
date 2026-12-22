@@ -33,9 +33,10 @@ def main():
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("backend", controller)
     base = Path(__file__).parent
-    logo = base / "assets" / "monetra-logo.png"
-    if logo.exists():
-        app.setWindowIcon(QIcon(str(logo)))
+    icon = QIcon()
+    for size in (16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512, 1024):
+        icon.addFile(str(base / "assets" / f"monetra-{size}.png"))
+    app.setWindowIcon(icon)
     engine.load(QUrl.fromLocalFile(str(base / "qml" / "Main.qml")))
     if not engine.rootObjects():
         return 1

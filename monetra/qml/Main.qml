@@ -162,8 +162,8 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true; Layout.preferredHeight: 70; spacing: 10
                     Image {
-                        Layout.preferredWidth: 70; Layout.preferredHeight: 58
-                        source: "../assets/monetra-logo.png"; fillMode: Image.PreserveAspectFit
+                        Layout.preferredWidth: 60; Layout.preferredHeight: 60
+                        source: "../assets/monetra-192.png"; mipmap: true; fillMode: Image.PreserveAspectFit
                     }
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 4

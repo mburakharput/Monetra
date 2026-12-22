@@ -2,7 +2,7 @@
 
 Banknot ve madeni para koleksiyonu, fotoğraftan eşleşme önerileri ve dünya paraları atlası.
 
-![Monetra](monetra/assets/monetra-logo.png)
+![Monetra](monetra/assets/monetra-192.png)
 
 ## Windows için 0.2.0 geliştirme sürümü
 
