@@ -55,3 +55,7 @@ ABD, Kanada ve Japonya için 101 banknot ve 19 madeni para kaydı eklendi. Kanad
 ## 0.8.0 · Komşu ülkeler
 
 12 grupta 50 banknot ve 6 madeni para eklendi. Bulgar levası ve Yunan drahmisi tarihsel gruplardır. Ermenistan anma paraları ayrı izlenir. İran kayıtları ikincil katalogdan, Suriye kupürleri SANA tarafından bildirilen ilk duyurudan alınmıştır. Bu iki seçkide güncel geçerlilik doğrulanmamıştır. Kaynak bağlantıları her kayıtta yer alır.
+
+## 0.9.0 · Avrasya
+
+13 grupta 81 banknot ve 7 madeni para eklendi. Eski manat mevcut AZM dönemine bağlıdır. 1993 ve 2001 tarihli 1000 manat ayrı tasarımlardır. 1961 Sovyet hazine kâğıtları ile banka emisyonları ayrı gruplardadır. 1997 Rusya grupları ilk ihraçla sınırlıdır. Türkmenistan için Banknote News, Sovyetler için 1961 tarihli Soviet Life arşivi kullanıldı. Tüm yıllar ve baskılar kapsanmaz.

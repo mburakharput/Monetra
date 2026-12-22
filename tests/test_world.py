@@ -14,7 +14,11 @@ class WorldAtlas(TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.store = Store(Path(temp.name) / "collection.sqlite3")
-        with patch("monetra.world.install"), patch("monetra.neighbors.install"):
+        with (
+            patch("monetra.world.install"),
+            patch("monetra.neighbors.install"),
+            patch("monetra.eurasia.install"),
+        ):
             seed(self.store)
         self.assertEqual(len(self.store.index()), 210)
 
@@ -34,7 +38,7 @@ class WorldAtlas(TestCase):
         seed(self.store)
         self.assertEqual(self.store.items(), original)
         self.assertTrue(self.store.variants("m-e9")[0]["excluded"])
-        self.assertEqual(len(self.store.index()), 386)
+        self.assertEqual(len(self.store.index()), 474)
 
     def test_sources_and_search(self):
         seed(self.store)
@@ -72,13 +76,13 @@ class WorldAtlas(TestCase):
         self.assertEqual(numbers_in("1000円"), {"1000"})
 
     def test_neighbors_upgrade(self):
-        with patch("monetra.neighbors.install"):
+        with patch("monetra.neighbors.install"), patch("monetra.eurasia.install"):
             seed(self.store)
         self.assertEqual(len(self.store.index()), 330)
         self.store.exclude("world-ca-1935-500", True)
         seed(self.store)
         seed(self.store)
-        self.assertEqual(len(self.store.index()), 386)
+        self.assertEqual(len(self.store.index()), 474)
         self.assertTrue(
             any(v["excluded"] for v in self.store.variants("world-ca-1935"))
         )
@@ -102,3 +106,27 @@ class WorldAtlas(TestCase):
                     if v["country"] == region
                 )
             )
+
+    def test_eurasia_upgrade(self):
+        with patch("monetra.eurasia.install"):
+            seed(self.store)
+        self.assertEqual(len(self.store.index()), 386)
+        self.store.exclude("m-az-20", True)
+        seed(self.store)
+        seed(self.store)
+        self.assertEqual(len(self.store.index()), 474)
+        old = self.store.variants("world-az-old")
+        self.assertEqual(len(old), 11)
+        self.assertEqual(
+            {v["title"] for v in old if v["denomination"] == "1000"},
+            {"1000 AZM · 1993", "1000 AZM · 2001"},
+        )
+        self.assertTrue(
+            next(v for v in self.store.index() if v["id"] == "m-az-20")["excluded"]
+        )
+        self.assertEqual(
+            self.store.variants("world-ru-coins")[0]["denomination"], "0.01"
+        )
+        self.assertEqual(
+            self.store.variants("world-kg-5")[-1]["issue_date"], "2024-05-10"
+        )

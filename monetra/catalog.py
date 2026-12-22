@@ -25,6 +25,9 @@ def seed(store):
     from .neighbors import install as install_neighbors
 
     install_neighbors(store)
+    from .eurasia import install as install_eurasia
+
+    install_eurasia(store)
 
 
 def initial(store):
