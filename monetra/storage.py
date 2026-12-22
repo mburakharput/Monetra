@@ -737,6 +737,8 @@ class Store:
                         "start_year",
                         "end_year",
                         "keywords",
+                        "code",
+                        "symbol",
                         "issuer",
                     )
                 ).casefold()

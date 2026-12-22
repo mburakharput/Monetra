@@ -64,6 +64,7 @@ def numbers_in(text):
     """Preserve grouped denominations, avoid turning 20.000.000 into 20."""
     from decimal import Decimal
 
+    text = text.replace("円", " 円")
     values = set()
     for token in re.findall(
         r"(?<!\w)(?:\d{1,3}(?:[., \u00a0]\d{3})+(?!\d)|\d+(?:[,.]\d{1,2})?)(?!\w)", text
@@ -170,12 +171,19 @@ def analyze(paths, store, folder):
                     "EU": ["euro", "ευρω"],
                     "GB": ["sterling", "bank of england", "pounds", "pound"],
                     "AU": ["australia", "reserve bank of australia"],
+                    "US": ["united states", "federal reserve", "america", "usd"],
+                    "CA": ["canada", "canadian", "cad"],
+                    "JP": ["日本", "円", "yen", "japan", "jpy"],
                 }.get(s["country_id"][2:], []),
             ]
             unit = any(h.casefold() in text for h in hints)
             number = v["denomination"] in numbers
             visual = scores.get(v["id"], {})
-            if v["currency"] == "Euro" and v["kind"] == "coin" and "cent" in text:
+            if (
+                v.get("code") in ("EUR", "USD", "CAD")
+                and v["kind"] == "coin"
+                and "cent" in text
+            ):
                 from decimal import Decimal
 
                 number = (

@@ -1,0 +1,72 @@
+from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from monetra.catalog import seed
+from monetra.recognize import numbers_in
+from monetra.storage import Store, legal_status
+
+
+class WorldAtlas(TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.store = Store(Path(temp.name) / "collection.sqlite3")
+        with patch("monetra.world.install"):
+            seed(self.store)
+        self.assertEqual(len(self.store.index()), 210)
+
+    def test_upgrade_preserves_collection(self):
+        self.store.save_item(
+            dict(
+                country="Azerbaycan",
+                currency="Manat",
+                kind="banknote",
+                variant_id="m-az-20",
+                denomination="20",
+            )
+        )
+        self.store.exclude("m-e9-5", True)
+        original = self.store.items()
+        seed(self.store)
+        seed(self.store)
+        self.assertEqual(self.store.items(), original)
+        self.assertTrue(self.store.variants("m-e9")[0]["excluded"])
+        self.assertEqual(len(self.store.index()), 330)
+
+    def test_sources_and_search(self):
+        seed(self.store)
+        for code, notes, coins in [("CAD", 54, 7), ("JPY", 25, 6), ("USD", 22, 6)]:
+            rows = [
+                v for s in self.store.series(code) for v in self.store.variants(s["id"])
+            ]
+            self.assertEqual(len(set(v["id"] for v in rows)), notes + coins)
+            self.assertEqual(sum(v["kind"] == "coin" for v in rows), coins)
+            self.assertTrue(
+                all(
+                    v["source_url"].startswith("https://") and v["checked_on"]
+                    for v in rows
+                )
+            )
+
+    def test_validity_and_last_issue(self):
+        seed(self.store)
+        ca = {v["denomination"]: v for v in self.store.variants("world-ca-1935")}
+        self.assertEqual(legal_status(ca["500"], date(2020, 12, 31)), "Tedavülde")
+        self.assertEqual(
+            legal_status(ca["500"], date(2021, 1, 1)), "Tedavülden kalkmış"
+        )
+        self.assertEqual(legal_status(ca["5"], date(2026, 12, 22)), "Tedavülde")
+        jp = self.store.variants("world-jp-1984")[0]
+        self.assertIn("2007-04-02", jp["facts"])
+        self.assertEqual(legal_status(jp, date(2026, 12, 22)), "Tedavülde")
+
+    def test_coins_and_yen(self):
+        seed(self.store)
+        us = self.store.variants("world-us-coins")
+        quarter = next(v for v in us if "Quarter" in v["title"])
+        self.assertEqual(quarter["denomination"], "0.25")
+        self.assertIn("5,67 g", quarter["facts"])
+        self.assertEqual(numbers_in("1000円"), {"1000"})

@@ -17,7 +17,11 @@ def seed(store):
     expand(store)
     reforms(store)
     from .turkey import install
+
     install(store)
+    from .world import install as install_world
+
+    install_world(store)
 
 
 def initial(store):

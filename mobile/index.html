@@ -367,7 +367,7 @@
     function describe(parent,v) {
       const info = [v.issue_date && "Dolaşıma giriş · " + v.issue_date,
                     v.legal_until && "Son geçerli gün · " + v.legal_until,
-                    v.facts].filter(Boolean);
+                    v.facts, v.description].filter(Boolean);
       if (info.length) {
         const facts = node(parent, "small", info.join("\n"));
         facts.style.whiteSpace = "pre-line";
@@ -411,7 +411,7 @@
           if (
             !group.some((x) =>
               match(
-                [x.country, x.series, x.title, x.currency, x.denomination].join(
+                [x.country, x.series, x.title, x.currency, x.code, x.denomination].join(
                   " ",
                 ),
               ),
@@ -446,7 +446,7 @@
           node(card, "small", completed.size + "/" + goals.size + " kupür · " +
             n + "/" + group.length + " varyant");
           const a = node(card, "a", "Seri kaynağı ↗");
-          a.href = v.detail_url || v.source_url;
+          a.href = v.series_url || v.source_url;
           a.target = "_blank";
           a.rel = "noopener noreferrer";
         }

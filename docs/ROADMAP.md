@@ -47,3 +47,7 @@ Dünya çapında eksiksiz tarihçe ve lisanslı görseller, sürekli kaynak doğ
 ## 0.6.0
 
 Türkiye'nin E1–E7 grupları, Atlas tarih sorgusu, gruplanmış nominal değerlerin OCR sonrası ayrıştırılması ve Cep'te kupür ile varyant sayımlarının ayrılması eklendi. Eski koleksiyon ve istisna koruması, tarih sınırları ve kaynak çelişkileri için testler eklendi. Fiziksel cihaz testleri ve lisanslı katalog görselleri bekliyor.
+
+## 0.7.0 · Dünya kataloğu 1
+
+ABD, Kanada ve Japonya için 101 banknot ve 19 madeni para kaydı eklendi. Kanada Merkez Bankası Müzesi serileri, Japonya Merkez Bankasının geçerli banknot listesi, ABD Para Eğitim Programı tasarım dönemleri ve resmî madeni para özellikleri kullanıldı. Kaynak bağlantıları kayıtlarla birlikte saklanır. Japonya'da ilk ihraç yılları, ABD'de tasarım dönemleri gruplama amacıyla kullanılır. İhracın durması geçerliliğin sona erdiği anlamına gelmez. Bütün darphane, baskı, imza ve yıllık tasarım çeşitleri kapsanmaz. Harici görsel eklenmedi.

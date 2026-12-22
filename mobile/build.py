@@ -18,7 +18,14 @@ def build(target):
         for series in store.series():
             for row in store.variants(series["id"]):
                 row["series"] = series["title"]
-                atlas.append({k: row[k] for k in keys + ["facts", "detail_url"]})
+                row["series_url"] = series["source_url"]
+                atlas.append(
+                    {
+                        k: row[k]
+                        for k in keys
+                        + ["facts", "detail_url", "series_url", "code", "description"]
+                    }
+                )
     template = Path(__file__).with_name("index.html").read_text(encoding="utf8")
     symbol = Path("monetra/assets/monetra-96.png").read_bytes()
     html = template.replace("@LOGO@", base64.b64encode(symbol).decode()).replace(

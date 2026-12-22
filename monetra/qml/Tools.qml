@@ -64,6 +64,11 @@ Pane {
                 Label {text:region.currentText;font.pixelSize:19}
             }
             ComboBox { id:region; visible:tools.page==="Ülkeler"; model:tools.dataSet.atlasCountries;Layout.preferredWidth:300 }
+            Label {
+                visible: tools.page==="Ülkeler"
+                property var entries: visible ? tools.dataSet.catalog.filter(v=>v.country===region.currentText) : []
+                text: entries.filter(v=>v.kind==="banknote").length+" banknot · "+entries.filter(v=>v.kind==="coin").length+" madeni para · "+entries.filter(v=>v.owned>0).length+" çeşit koleksiyonda"
+            }
             Repeater {
                 model:tools.page==="Ülkeler"?tools.dataSet.periods.filter(p=>p.country===region.currentText):[]
                 Button {
