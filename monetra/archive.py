@@ -16,7 +16,7 @@ def check(folder):
         if (
             db.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
             or db.execute("PRAGMA foreign_key_check").fetchone()
-            or db.execute("PRAGMA user_version").fetchone()[0] not in (2, 3, 4)
+            or db.execute("PRAGMA user_version").fetchone()[0] not in (2, 3, 4, 5)
         ):
             raise ValueError("Yedek bütünlük kontrolü başarısız.")
         query = "SELECT front_path,back_path,front_preview,back_preview FROM item"

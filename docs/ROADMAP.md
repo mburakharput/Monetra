@@ -39,3 +39,7 @@ Dünya çapında eksiksiz tarihçe ve lisanslı görseller, sürekli kaynak doğ
 ## 0.4.0 · Monetra Cep
 
 Çevrimdışı HTML sürümünde yerel koleksiyon, fotoğraflar, Atlas seçimi, seri ilerlemesi ve JSON yedeği çalışır. Masaüstü aktarımı tek yönlüdür. Chromium ile dar ekran, iki örnek fotoğraf, yeniden yükleme ve yedek dönüşü sınandı. Android cihazdaki dosya izinleri, kamera ve indirme akışı ayrıca kontrol edilmeli. Yerel Android paketi, mobil OCR ve iki yönlü eşitleme bu sürümde yoktur.
+
+## 0.5.0
+
+Şema 1–4 geçişleri korunur. Şema 5, Alembic Operations ve SQLAlchemy bağlantısı üzerinden tek işlemde uygulanır. Kondisyon tabloları ORM, doğrulaması Pydantic kullanır. Kalan depolar sqlite3 kullanmaya devam eder. Dönemler, hedef istisnaları, kondisyon notu ve tarihsel dönüşüm eklendi. Windows kurulumu ve fiziksel telefon testi bekliyor.

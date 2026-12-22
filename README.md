@@ -4,7 +4,7 @@ Banknot ve madeni para koleksiyonu, fotoğraftan eşleşme önerileri ve dünya 
 
 ![Monetra](monetra/assets/monetra-192.png)
 
-## Windows için 0.4.0 geliştirme sürümü
+## Windows için 0.5.0 geliştirme sürümü
 
 Python 3.12 ile `Baslat.bat` dosyasını açın. İlk kurulumda internet gerekir. Yerel testler için `Test-Windows.ps1`, testten sonra taşınabilir klasör oluşturmak için `Build-Windows.ps1` kullanılır. Kurulum dosyası için Inno Setup 6.3 veya üstünün ISCC.exe programını PATH’e ekleyip PowerShell üzerinden `.\Build-Windows.ps1 -Installer` çalıştırın. Çıktı `dist` klasöründedir. GitHub Actions kullanılmaz.
 
@@ -30,3 +30,9 @@ Windows paketleme ve gerçek telefon bağlantısı henüz cihaz üzerinde doğru
 3. Telefonunuzdaki başka bir kopyada **Aktarım** üzerinden yedeği seçin. Bilgisayarda **Akıllı Tanıma → Monetra Cep dosyasını içe aktar** ile aynı dosyayı açın. Bu işlem yeni kayıtları ekler. Aynı kimliğe sahip eski kayıt ve sonradan yapılmış düzenlemeler eşitlenmez. Farklı yıllardan veya ayrı fiziksel örneklerden oluşan kayıtları ayrıca kontrol edin.
 
 Atlas durumu dosyanın üretildiği sıradaki kaynak kontrol tarihini yansıtır. Kaynak bağlantılarını açmak için internet gerekir.
+
+## 0.5.0 ile gelen değişiklikler
+
+İlk açılışta v4 koleksiyonu v5 şemasına taşınır. Önceki uygulamayla tekrar kullanmanız gerekirse yükseltmeden önce v4 ZIP yedeği alın. Yedekleme ve Ayarlar bölümünde banknot ve madeni para kondisyon sıralamalarını ayrı ayrı düzenleyebilirsiniz. Mevcut kondisyonları değiştirmeden yeni seçenekler tanımlanır. Yeni değerlemeler, o andaki kondisyonu ve notu saklar. Geçmiş satırlarında değerleme günündeki veya önceki son bilinen kurlar, portföy toplamında son kayıtlı kurlar kullanılır.
+
+Atlas → Detay ekranından bir varyantı kişisel hedef dışında bırakabilirsiniz. Seri sırası korunur. Bir kupür ancak tüm varyantları hariç tutulursa hedeflerden çıkar. Fotoğraf şeridi varsa kişisel önizlemeyi, ardından katalog görselini kullanır. Görsel yoksa kupür değeri görünür. Ülkeler ekranında Türkiye ve Azerbaycan için para birimi dönemleri yer alır. Telefon aktarımına izin vermek sunucuyu başlatmaz. Sunucu QR oluşturulduğunda açılır.

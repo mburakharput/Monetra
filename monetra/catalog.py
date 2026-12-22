@@ -15,6 +15,7 @@ def seed(store):
 
     initial(store)
     expand(store)
+    reforms(store)
 
 
 def initial(store):
@@ -149,9 +150,55 @@ def summary(rows, ident=None):
     values = sorted({Decimal(r["denomination"]) for r in rows})
     owned = {Decimal(r["denomination"]) for r in rows if r["owned"]}
     current = next((Decimal(r["denomination"]) for r in rows if r["id"] == ident), None)
+    active = [r for r in rows if not r.get("excluded")]
+    goals = {Decimal(r["denomination"]) for r in active}
+    completed = {Decimal(r["denomination"]) for r in active if r["owned"]}
     return dict(
+        goals=len(goals),
+        completed=len(completed),
+        missing=len(goals - completed),
+        percent=round(100 * len(completed) / len(goals)) if goals else None,
+        targets=len(active),
+        variants_owned=sum(bool(r["owned"]) for r in active),
         count=len(values),
         owned=len(owned),
         position=values.index(current) + 1 if current is not None else 0,
         line="   ".join(("✓ " if x in owned else "") + str(x) for x in values),
     )
+
+
+def reforms(store):
+    if store.get_setting("periods1", ""):
+        return
+    tr = "https://tcmb.gov.tr/wps/wcm/connect/TR/TCMB%2BTR/Main%2BMenu/Banka%2BHakkinda/Tarihce/"
+    az = "https://www.cbar.az/page-4/history?language=en"
+    doc = dict(
+        schema=1,
+        currencies=[dict(id="m-AZM", name="Eski manat", code="AZM")],
+        periods=[],
+    )
+    for country, code, start, end, next_code, factor, subunit, url in [
+        ("TR", "YTL", "2005-01-01", "2008-12-31", "TRY", "1", "Yeni kuruş", tr),
+        ("TR", "TRY", "2009-01-01", None, None, None, "Kuruş", tr),
+        ("AZ", "AZM", "1992-08-15", "2006-12-31", "AZN", "5000", None, az),
+        ("AZ", "AZN", "2006-01-01", None, None, None, "Qəpik", az),
+    ]:
+        doc["periods"].append(
+            dict(
+                id="period-" + code,
+                country_id="m-" + country,
+                currency_id="m-" + code,
+                start=start,
+                end=end,
+                successor_id="m-" + next_code if next_code else None,
+                factor=factor,
+                subunit=subunit,
+                source_url=url,
+                checked_on="2026-12-22",
+            )
+        )
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp) / "reforms.json"
+        path.write_text(json.dumps(doc), encoding="utf8")
+        store.import_catalog(path)
+    store.set_setting("periods1", "1")

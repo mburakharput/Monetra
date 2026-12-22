@@ -14,3 +14,7 @@ Başlangıçtaki 20 gruba ek olarak katalog paketlerini içe aktararak atlası d
 ## Görsel ve ayrıntı paketi
 
 Kök seviyesindeki isteğe bağlı `details` dizisi mevcut bir varyanta veya aynı pakette tanımlanan bir varyanta bilgi ekler. Her nesnede `variant_id`, `source_url` ve metin çiftlerinden oluşan `fields` bulunur. Ölçü, malzeme, baskı, renk, ön ve arka yüz açıklaması, darphane, metal, ağırlık, imza gibi bilgiler bu alanda gösterilir. `front` ve `back` ham Base64 PNG/JPEG/WebP içerebilir. Görsel varsa `license` ve `credit` zorunludur. Aktaran kişi izinleri doğrulamalıdır. Yalnızca katalog önizlemeleri saklanır. Aynı kimliğin yeni ayrıntı paketi önceki ayrıntıları değiştirir, kişisel fotoğraflara dokunmaz. Paket sınırı 30 MB.
+
+## Dönemler ve kullanım türü
+
+İsteğe bağlı periods dizisinde id, country_id, currency_id, start, end, successor_id, factor, subunit, source_url ve checked_on alanları bulunur. Tarihler YYYY-AA-GG biçimindedir. factor, bir sonraki birime eşit eski birim sayısıdır. Para biriminin adının değiştiği gün ile fiziksel banknotun son geçerlilik günü ayrı tutulur. variants içinde collectible true ise yalnızca koleksiyonluk kayıt açılır. Bu durumda yasal tedavül beyanı girilmez.

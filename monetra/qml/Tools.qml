@@ -38,13 +38,41 @@ Pane {
         Label { width:parent.width; wrapMode:Text.Wrap; text:"Yalnızca kendi güvenilir yedeğinizi seçin. Mevcut koleksiyonun güvenlik kopyası alınacak, ardından veriler değiştirilecek. Devam edilsin mi?" }
         onAccepted:backend.run("restore",{url:recover.selectedFile.toString()})
     }
+    Dialog {
+        id:gradeDialog;title:"Kondisyon sıralaması";modal:true;width:500;anchors.centerIn:parent
+        onOpened:{noteGrades.text=tools.dataSet.grades.banknote.join(", ");coinGrades.text=tools.dataSet.grades.coin.join(", ")}
+        ColumnLayout {
+            width:parent.width
+            Label {text:"En iyiden en yıpranmışa doğru virgülle ayırın."}
+            Label {text:"Banknotlar"}
+            TextField {id:noteGrades;Layout.fillWidth:true}
+            Label {text:"Madeni paralar"}
+            TextField {id:coinGrades;Layout.fillWidth:true}
+            Label {text:"Eski kayıtların kondisyonları korunur."}
+            Button {text:"Kaydet";onClicked:{backend.run("grades",{banknote:noteGrades.text.split(","),coin:coinGrades.text.split(",")});gradeDialog.close()}}
+        }
+    }
     ScrollView {
         anchors.fill:parent
         contentWidth:availableWidth
         ColumnLayout {
             width:parent.width; spacing:12
             Label { text:tools.page; font.pixelSize:23; font.bold:true }
+            RowLayout {
+                visible:tools.page==="Ülkeler"
+                Flag {code:tools.dataSet.timeline.find(s=>s.country===region.currentText)?.iso2 || (region.currentText==="Euro Bölgesi"?"EU":"")}
+                Label {text:region.currentText;font.pixelSize:19}
+            }
             ComboBox { id:region; visible:tools.page==="Ülkeler"; model:tools.dataSet.atlasCountries;Layout.preferredWidth:300 }
+            Repeater {
+                model:tools.page==="Ülkeler"?tools.dataSet.periods.filter(p=>p.country===region.currentText):[]
+                Button {
+                    required property var modelData
+                    text:modelData.start+" – "+(modelData.end||"…")+"   "+modelData.currency+" "+(modelData.code||"")+(modelData.subunit?" · "+modelData.subunit:"")+(modelData.successor?"   "+(modelData.factor||"?")+" → 1 "+modelData.successor:"")+"   ↗"
+                    onClicked:Qt.openUrlExternally(modelData.source_url)
+                }
+            }
+            Label {visible:tools.page==="Ülkeler";text:"Para birimi dönemleri ve banknotların son geçerlilik günleri farklı olabilir."}
             Repeater {
                 model:tools.page==="Ülkeler"?tools.dataSet.timeline.filter(s=>s.country===region.currentText):[]
                 Button {text:(modelData.start_year||"—")+"    ·    "+modelData.currency+"    ·    "+modelData.title+"    ·    "+(modelData.issuer||"");onClicked:tools.openSeries(modelData.id)}
@@ -56,7 +84,7 @@ Pane {
                 Label { text:"Yalnızca güvendiğiniz özel Wi-Fi ağında kullanın. Yerel HTTP aktarımı şifrelenmez. QR kod 5 dakika ve tek gönderim için geçerlidir."; wrapMode:Text.Wrap; Layout.fillWidth:true }
                 RowLayout {
                     TextField {id:ip;text:tools.dataSet.ip;placeholderText:"Bilgisayarın yerel IPv4 adresi";Layout.preferredWidth:240}
-                    Button {text:"QR oluştur"; onClicked:{backend.run("phone",{ip:ip.text});expiry.restart()} }
+                    Button {text:"QR oluştur";enabled:tools.dataSet.phone_allowed; onClicked:{backend.run("phone",{ip:ip.text});expiry.restart()} }
                     Button {text:"Aktarımı kapat";enabled:!!tools.dataSet.qr;onClicked:backend.run("stop",{})}
                     Timer {id:expiry;interval:300000;onTriggered:backend.run("stop",{})}
                 }
@@ -83,6 +111,7 @@ Pane {
             }
             ColumnLayout {
                 visible:tools.page==="Yedekleme ve Ayarlar"
+                Button {text:"Kondisyon sınıflarını düzenle";onClicked:gradeDialog.open()}
                 Button { text:"Koleksiyon tercihleri";onClicked:tools.setup() }
                 Button { text:"Veritabanı ve fotoğrafları yedekle";onClicked:backup.open() }
                 Button { text:"Yedekten geri yükle";onClicked:recover.open() }

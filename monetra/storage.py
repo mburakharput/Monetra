@@ -100,6 +100,10 @@ def legal_status(variant, as_of=None):
     end = optional_date(variant.get("legal_until"))
     if start and today < date.fromisoformat(start):
         return "Henüz tedavülde değil"
+    if variant.get("collectible"):
+        return "Sadece koleksiyonluk"
+    if start and end and start <= today.isoformat() <= end:
+        return "Tedavülde"
     # legal_until means last legal tender day (inclusive).
     if end and today > date.fromisoformat(end):
         exchange = optional_date(variant.get("exchange_until"))
@@ -144,7 +148,7 @@ class Store:
             if version == 0:
                 db.executescript("BEGIN;\n" + SCHEMA + "\nCOMMIT;")
                 # Schema one was installed above.
-            elif version not in (1, 2, 3, 4):
+            elif version not in (1, 2, 3, 4, 5):
                 raise RuntimeError(
                     "Desteklenmeyen veritabanı sürümü; veri değiştirilmedi."
                 )
@@ -172,6 +176,27 @@ class Store:
                 CREATE TABLE photo(item_id TEXT NOT NULL REFERENCES item(id) ON DELETE CASCADE, original TEXT NOT NULL, preview TEXT NOT NULL, captured TEXT, PRIMARY KEY(item_id,original));
                 PRAGMA user_version=4;
                 COMMIT;""")
+
+        from .schema import engine_for, migrate
+
+        self.engine = engine_for(self.path)
+        migrate(self.engine)
+
+    def exclude(self, ident, value):
+        with self.connect() as db:
+            if not db.execute(
+                "UPDATE variant SET excluded=? WHERE id=?", (int(bool(value)), ident)
+            ).rowcount:
+                raise ValueError("Varyant bulunamadı.")
+
+    def periods(self):
+        with self.connect() as db:
+            return [
+                dict(row)
+                for row in db.execute(
+                    """SELECT p.*,c.name country,u.name currency,u.code,u.symbol,n.name successor FROM currency_period p JOIN country c ON c.id=p.country_id JOIN currency u ON u.id=p.currency_id LEFT JOIN currency n ON n.id=p.successor_id ORDER BY c.name,p.start"""
+                )
+            ]
 
     @contextmanager
     def connect(self):
@@ -328,12 +353,14 @@ class Store:
         with self.connect() as db:
             db.execute("DELETE FROM item WHERE id=?", (ident,))
 
-    def add_valuation(self, item_id, kind, amount, currency, source, dated=None):
+    def add_valuation(
+        self, item_id, kind, amount, currency, source, dated=None, grade_note=""
+    ):
         if kind not in ("purchase", "estimate"):
             raise ValueError("Geçersiz değerleme türü.")
         with self.connect() as db:
             db.execute(
-                "INSERT INTO valuation(item_id,kind,amount,currency,dated,source) VALUES(?,?,?,?,?,?)",
+                "INSERT INTO valuation(item_id,kind,amount,currency,dated,source,grade_at_date,grade_note) VALUES(?,?,?,?,?,?,(SELECT condition FROM item WHERE id=?),?)",
                 (
                     item_id,
                     kind,
@@ -341,6 +368,8 @@ class Store:
                     required(currency, "Para birimi", 10).upper(),
                     optional_date(dated) or date.today().isoformat(),
                     required(source, "Kaynak", 1000),
+                    item_id,
+                    str(grade_note).strip()[:500],
                 ),
             )
 
@@ -388,13 +417,43 @@ class Store:
         return r
 
     def history(self):
+        from bisect import bisect_right
+
+        base = self.get_setting("base", "TRY")
         with self.connect() as db:
-            return [
+            rates = {}
+            for row in db.execute("SELECT code,dated,amount FROM rate ORDER BY dated"):
+                rates.setdefault(row["code"], []).append((row["dated"], row["amount"]))
+            rows = [
                 dict(r)
                 for r in db.execute(
                     "SELECT v.*,i.country,i.currency AS unit,i.denomination FROM valuation v JOIN item i ON i.id=v.item_id ORDER BY dated DESC,v.id DESC"
                 )
             ]
+
+        for row in rows:
+            row["converted"] = None
+            row["rate_day"] = ""
+            if row["currency"] == base:
+                row["converted"] = row["amount"]
+                continue
+            pair = []
+            for code in (row["currency"], base):
+                if code == "TRY":
+                    pair.append(("", Decimal(1)))
+                    continue
+                values = rates.get(code, [])
+                idx = bisect_right(values, (row["dated"], "~"))
+                if not idx:
+                    break
+                day, rate = values[idx - 1]
+                pair.append((day, Decimal(rate)))
+            if len(pair) == 2:
+                row["converted"] = format(
+                    Decimal(row["amount"]) * pair[0][1] / pair[1][1], ".2f"
+                )
+                row["rate_day"] = " / ".join(dict.fromkeys(d for d, r in pair if d))
+        return rows
 
     def rate(self, code, amount, dated, source):
         code = required(code, "Kod", 10).upper()
@@ -544,19 +603,81 @@ class Store:
                             and record["start_year"] > record["end_year"]
                         ):
                             raise ValueError("Emisyon yılları ters.")
+                    if table == "variant":
+                        if (
+                            record["exchange_until"]
+                            and record["legal_until"]
+                            and record["exchange_until"] < record["legal_until"]
+                        ):
+                            raise ValueError(
+                                "Değişim tarihi geçerlilik bitişinden önce olamaz."
+                            )
+                        if not isinstance(entry.get("collectible", False), bool):
+                            raise ValueError(
+                                "Koleksiyonluk alanı doğru veya yanlış olmalı."
+                            )
+                        if entry.get("collectible") and (
+                            record["status_evidence"] != "unknown"
+                            or record["legal_from"]
+                            or record["legal_until"]
+                        ):
+                            raise ValueError(
+                                "Koleksiyonluk ve yasal tedavül bilgileri çelişiyor."
+                            )
+                        record["collectible"] = int(entry.get("collectible", False))
                     # Never silently overwrite an existing catalog identity.
                     old = db.execute(
                         f"SELECT * FROM {table} WHERE id=?", (record["id"],)
                     ).fetchone()
                     if old:
-                        if any(old[k] != record[k] for k in keys):
+                        if any(old[k] != record[k] for k in record):
                             raise ValueError(
                                 f"Mevcut katalog kimliği farklı veri içeriyor: {record['id']}"
                             )
                         continue
                     db.execute(
-                        f"INSERT INTO {table} ({','.join(keys)}) VALUES ({','.join('?' for _ in keys)})",
-                        tuple(record[k] for k in keys),
+                        f"INSERT INTO {table} ({','.join(record)}) VALUES ({','.join('?' for _ in record)})",
+                        tuple(record.values()),
+                    )
+            for period in doc.get("periods", []):
+                start = optional_date(period.get("start"))
+                end = optional_date(period.get("end"))
+                checked = optional_date(period.get("checked_on"))
+                if (
+                    not start
+                    or (end and end < start)
+                    or not checked
+                    or checked > date.today().isoformat()
+                ):
+                    raise ValueError("Para birimi dönem tarihlerini kontrol edin.")
+                successor = period.get("successor_id")
+                factor = (
+                    decimal_text(period["factor"])
+                    if period.get("factor") is not None
+                    else None
+                )
+                if (factor and not successor) or successor == period["currency_id"]:
+                    raise ValueError("Geçersiz para birimi geçişi.")
+                row = (
+                    required(period.get("id"), "Dönem"),
+                    period["country_id"],
+                    period["currency_id"],
+                    start,
+                    end,
+                    successor,
+                    factor,
+                    period.get("subunit"),
+                    source_url(period.get("source_url")),
+                    checked,
+                )
+                old = db.execute(
+                    "SELECT * FROM currency_period WHERE id=?", (row[0],)
+                ).fetchone()
+                if old and tuple(old) != row:
+                    raise ValueError("Dönem kimliği çakışıyor.")
+                if not old:
+                    db.execute(
+                        "INSERT INTO currency_period VALUES(?,?,?,?,?,?,?,?,?,?)", row
                     )
             for extra in doc.get("details", []):
                 from .images import catalog_preview
@@ -596,7 +717,7 @@ class Store:
         with self.connect() as db:
             rows = [
                 dict(r)
-                for r in db.execute("""SELECT s.*,c.name AS country,u.name AS currency,
+                for r in db.execute("""SELECT s.*,c.name AS country,c.iso2,u.code,u.symbol,u.name AS currency,
               (SELECT GROUP_CONCAT(title||' '||denomination,' ') FROM variant WHERE series_id=s.id) AS keywords
               FROM series s JOIN country c ON c.id=s.country_id JOIN currency u ON u.id=s.currency_id
               ORDER BY c.name,s.start_year DESC,s.title""")
@@ -628,7 +749,7 @@ class Store:
             return {}
         with self.connect() as db:
             row = db.execute(
-                """SELECT s.*,c.name AS country,u.name AS currency
+                """SELECT s.*,c.name AS country,c.iso2,u.code,u.symbol,u.name AS currency
                 FROM variant v JOIN series s ON s.id=v.series_id
                 JOIN country c ON c.id=s.country_id JOIN currency u ON u.id=s.currency_id
                 WHERE v.id=?""",
@@ -646,7 +767,7 @@ class Store:
             rows = [
                 dict(r)
                 for r in db.execute(
-                    """SELECT v.*,s.kind,c.name AS country,u.name AS currency,d.front,d.back,d.license,d.credit,d.metadata,d.source_url AS detail_url,
+                    """SELECT v.*,s.kind,c.name AS country,c.iso2,u.code,u.symbol,u.name AS currency,(SELECT front_preview FROM item WHERE variant_id=v.id AND front_preview IS NOT NULL LIMIT 1) personal_preview,d.front,d.back,d.license,d.credit,d.metadata,d.source_url AS detail_url,
                 COALESCE((SELECT SUM(quantity) FROM item WHERE variant_id=v.id),0) AS owned
                 FROM variant v JOIN series s ON s.id=v.series_id
                 JOIN country c ON c.id=s.country_id JOIN currency u ON u.id=s.currency_id

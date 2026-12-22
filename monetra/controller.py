@@ -3,6 +3,7 @@
 from pathlib import Path
 from PySide6.QtCore import QObject, Property, Signal, Slot, QUrl
 from .storage import Store
+from .schema import grades, save_grades
 from .catalog import seed, summary
 from .images import import_photo
 
@@ -100,6 +101,11 @@ class Controller(QObject):
         }
 
     def refresh(self):
+        self._extra.update(
+            grades=grades(self.store.engine),
+            phone_allowed=self.store.get_setting("phone_allowed", "1") == "1",
+            periods=self.store.periods(),
+        )
         self._items = [
             self.present(r)
             for r in self.store.items(self._search, self._kind, self._sort)
@@ -148,14 +154,21 @@ class Controller(QObject):
                 reverse=True,
             )
         if self._sort == "condition":
-            self._items.sort(
-                key=lambda x: {"UNC": 0, "AU": 1, "XF": 2, "VF": 3, "F": 4, "G": 5}.get(
-                    x["condition"], 6
-                )
-            )
+            ranks = {
+                k: {label: i for i, label in enumerate(v)}
+                for k, v in self._extra["grades"].items()
+            }
+            self._items.sort(key=lambda x: ranks[x["kind"]].get(x["condition"], 100))
         self._extra.update(
             countries=[dict(name=k, total=v) for k, v in countries.most_common()],
             units=[dict(name=k, total=v) for k, v in units.most_common()],
+            incomplete=len(
+                {
+                    v["series_id"]
+                    for v in catalog
+                    if not v["owned"] and not v["excluded"]
+                }
+            ),
             catalog=catalog,
             timeline=sorted(
                 all_series, key=lambda s: (s["country"], s["start_year"] or 0)
@@ -220,6 +233,10 @@ class Controller(QObject):
         ident = self.selected.get("variant_id")
         series = self.store.linked_series(ident)
         if series:
+            for v in series["variants"]:
+                v["thumb"] = (
+                    self._photo_url(v.get("personal_preview")) or v.get("front") or ""
+                )
             series.update(summary(series["variants"], ident))
         return series
 
@@ -366,7 +383,15 @@ class Controller(QObject):
                 if self.pair:
                     self.pair.stop()
                 self._extra["qr"] = ""
+            elif op == "grades":
+                save_grades(self.store.engine, args)
+            elif op == "exclude":
+                self.store.exclude(args["id"], args["excluded"])
             elif op == "phone":
+                if not self._extra["phone_allowed"]:
+                    raise ValueError(
+                        "Önce tercihlerden telefon aktarımını etkinleştirin."
+                    )
                 if self.pair:
                     self.pair.stop()
                 self.pair = Pair(
@@ -382,6 +407,11 @@ class Controller(QObject):
                 with self.store.connect() as db:
                     db.execute("DELETE FROM wish WHERE variant_id=?", (args["id"],))
             elif op == "setup":
+                allowed = args.get("phone_allowed", self._extra["phone_allowed"])
+                self.store.set_setting("phone_allowed", "1" if allowed else "0")
+                if not allowed and self.pair:
+                    self.pair.stop()
+                    self._extra["qr"] = ""
                 self.store.set_setting("base", args.get("base", "TRY"))
                 self.store.set_setting("auto_fx", "1" if args.get("auto_fx") else "0")
                 self.store.set_setting("name", args["name"].strip() or "Monetra")
@@ -399,6 +429,7 @@ class Controller(QObject):
                     args["code"],
                     args["source"],
                     args["date"],
+                    args.get("grade_note", ""),
                 )
             elif op in (
                 "relocate",
