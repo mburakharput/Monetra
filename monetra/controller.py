@@ -53,6 +53,7 @@ class Controller(QObject):
             QTimer.singleShot(0, lambda: self.run("auto", {}))
         self.photo_root = self.root / "photos"
         self._dark = self.store.get_setting("theme", "dark") != "light"
+        self._filters = {}
         self._search = ""
         self._kind = "all"
         self._sort = "new"
@@ -90,6 +91,64 @@ class Controller(QObject):
             self.present(r)
             for r in self.store.items(self._search, self._kind, self._sort)
         ]
+        from collections import Counter
+
+        all_items = self.store.items()
+        all_series = self.store.series()
+        countries = Counter()
+        units = Counter()
+        for row in all_items:
+            countries[row["country"]] += row["quantity"]
+            units[row["currency"]] += row["quantity"]
+        catalog = self.store.index()
+        by_id = {v["id"]: v for v in catalog}
+        for row in self._items:
+            match = by_id.get(row["variant_id"], {})
+            row["series"] = match.get("series", "")
+            row["status"] = match.get("status", "Doğrulanmadı")
+        self._items = [
+            row
+            for row in self._items
+            if all(
+                not val or val.casefold() in str(row.get(key) or "").casefold()
+                for key, val in self._filters.items()
+            )
+        ]
+        if self._sort == "value":
+            from decimal import Decimal
+
+            with self.store.connect() as db:
+                prices = {
+                    r["item_id"]: Decimal(r["amount"]) * Decimal(r["fx"])
+                    if r["fx"]
+                    else None
+                    for r in db.execute(
+                        """SELECT v.*,CASE WHEN v.currency='TRY' THEN '1' ELSE (SELECT amount FROM rate WHERE code=v.currency ORDER BY dated DESC LIMIT 1) END AS fx FROM valuation v WHERE kind='estimate' ORDER BY dated,id"""
+                    )
+                }
+            self._items.sort(
+                key=lambda row: (
+                    prices.get(row["id"])
+                    if prices.get(row["id"]) is not None
+                    else Decimal(-1)
+                ),
+                reverse=True,
+            )
+        if self._sort == "condition":
+            self._items.sort(
+                key=lambda x: {"UNC": 0, "AU": 1, "XF": 2, "VF": 3, "F": 4, "G": 5}.get(
+                    x["condition"], 6
+                )
+            )
+        self._extra.update(
+            countries=[dict(name=k, total=v) for k, v in countries.most_common()],
+            units=[dict(name=k, total=v) for k, v in units.most_common()],
+            catalog=catalog,
+            timeline=sorted(
+                all_series, key=lambda s: (s["country"], s["start_year"] or 0)
+            ),
+            atlasCountries=sorted({s["country"] for s in all_series}),
+        )
         self._series = self.store.series(self._search, self._kind)
         self._stats = self.store.stats()
         if not any(x["id"] == self._selected for x in self._items):
@@ -156,8 +215,15 @@ class Controller(QObject):
         self.store.set_setting("theme", "dark" if value else "light")
         self.changed.emit()
 
+    @Slot("QVariantMap")
+    def narrow(self, filters):
+        self._filters = filters
+        self.refresh()
+
     @Slot(str, str, str)
     def filter(self, search, kind, sort):
+        if self._extra["busy"]:
+            return
         self._search, self._kind, self._sort = search, kind, sort
         self.refresh()
 
@@ -190,6 +256,7 @@ class Controller(QObject):
                 data[face + "_path"], data[face + "_preview"] = original, preview
             ident = self.store.save_item(data)
             self._selected = ident
+            self._filters = {}
             self._search, self._kind = "", "all"
             self.refresh()
             self.message.emit("Koleksiyon kaydı kaydedildi.")
@@ -246,7 +313,21 @@ class Controller(QObject):
             self.message.emit("İşlem devam ediyor.")
             return
         try:
-            if op == "stop":
+            if op == "link":
+                record = next(i for i in self.store.items() if i["id"] == args["item"])
+                if args["variant"]:
+                    v = next(
+                        v for v in self._extra["catalog"] if v["id"] == args["variant"]
+                    )
+                    if (
+                        record["kind"] != v["kind"]
+                        or record["denomination"] != v["denomination"]
+                    ):
+                        raise ValueError("Tür veya değer eşleşmedi.")
+                    record.update(country=v["country"], currency=v["currency"])
+                record["variant_id"] = args["variant"]
+                self.store.save_item(record)
+            elif op == "stop":
                 if self.pair:
                     self.pair.stop()
                 self._extra["qr"] = ""
@@ -287,6 +368,12 @@ class Controller(QObject):
                     self.pair.stop()
                     self._extra["qr"] = ""
                 path = Path(QUrl(args.get("url", "")).toLocalFile())
+                if op in ("backup", "report") and path.resolve().is_relative_to(
+                    self.root.resolve()
+                ):
+                    raise ValueError("Uygulama veri klasörü dışında bir hedef seçin.")
+                if op == "backup" and path.suffix.lower() != ".zip":
+                    raise ValueError("ZIP uzantısı gerekli.")
                 rows = self._items
                 self._extra["busy"] = True
                 self.changed.emit()
@@ -342,6 +429,11 @@ class Controller(QObject):
 
     @Slot(str, str)
     def received(self, a, b):
+        if self._extra["busy"]:
+            from PySide6.QtCore import QTimer
+
+            QTimer.singleShot(300, lambda: self.received(a, b))
+            return
         self.run("stop", {})
         self._extra["front"] = QUrl.fromLocalFile(a).toString()
         self._extra["back"] = QUrl.fromLocalFile(b).toString() if b else ""

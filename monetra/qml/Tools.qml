@@ -12,6 +12,7 @@ Pane {
     property string face: ""
     signal edit(var record,string frontUrl,string backUrl)
     signal setup()
+    signal openSeries(string ident)
     Connections {
         target: backend
         function onPhotosReady() {
@@ -20,7 +21,8 @@ Pane {
             tools.match()
         }
     }
-    function match() { backend.run("recognize",{front:front,back:back}) }
+    property string analyzed: ""
+    function match() { analyzed=front+"|"+back;backend.run("recognize",{front:front,back:back}) }
     Files.FileDialog { id: choose; nameFilters:["Fotoğraf (*.jpg *.jpeg *.png *.webp)"]; onAccepted: { if(tools.face==="front") tools.front=selectedFile.toString(); else tools.back=selectedFile.toString() } }
     Files.FileDialog { id: backup; fileMode: Files.FileDialog.SaveFile; defaultSuffix:"zip"; nameFilters:["Monetra (*.zip)"]; onAccepted: backend.run("backup",{url:selectedFile.toString()}) }
     Files.FileDialog { id: recover; nameFilters:["Monetra (*.zip)"]; onAccepted: confirm.open() }
@@ -36,6 +38,11 @@ Pane {
         ColumnLayout {
             width:parent.width; spacing:12
             Label { text:tools.page; font.pixelSize:23; font.bold:true }
+            ComboBox { id:region; visible:tools.page==="Ülkeler"; model:tools.dataSet.atlasCountries;Layout.preferredWidth:300 }
+            Repeater {
+                model:tools.page==="Ülkeler"?tools.dataSet.timeline.filter(s=>s.country===region.currentText):[]
+                Button {text:(modelData.start_year||"—")+"    ·    "+modelData.currency+"    ·    "+modelData.title+"    ·    "+(modelData.issuer||"");onClicked:tools.openSeries(modelData.id)}
+            }
             ColumnLayout {
                 visible: tools.page==="Akıllı Tanıma"; Layout.fillWidth:true
                 Label { text:"Yalnızca güvendiğiniz özel Wi-Fi ağında kullanın. Yerel HTTP aktarımı şifrelenmez. QR kod 5 dakika ve tek gönderim için geçerlidir."; wrapMode:Text.Wrap; Layout.fillWidth:true }
@@ -58,10 +65,11 @@ Pane {
                     Button { text:"Elle kaydet";onClicked:tools.edit({},tools.front,tools.back) }
                 }
                 Label {Layout.fillWidth:true;wrapMode:Text.Wrap;text:(tools.dataSet.result.warnings||"")+" "+(tools.dataSet.result.text||"");textFormat:Text.PlainText}
+                Label {text:"Yıl adayı · "+(tools.dataSet.result.years||[]).join(" / ");visible:!!tools.dataSet.result.years?.length}
                 Label { text:"Eşleşme puanı olasılık değildir. Bir adayı seçip bilgileri ve iki yüzü kontrol edin." }
                 Repeater {
-                    model:tools.dataSet.result.candidates||[]
-                    Button {text:modelData.score+"/100   "+modelData.country+" · "+modelData.series+" · "+modelData.title;onClicked:tools.edit({variant_id:modelData.id,kind:modelData.kind,country:modelData.country,currency:modelData.currency,denomination:modelData.denomination},tools.front,tools.back)}
+                    model:tools.analyzed===tools.front+"|"+tools.back?(tools.dataSet.result.candidates||[]):[]
+                    Button {text:modelData.score+"/100   "+modelData.country+" · "+(modelData.kind==="coin"?"Madeni":"Banknot")+" · "+modelData.series+" · "+modelData.title;onClicked:tools.edit({variant_id:modelData.id,kind:modelData.kind,country:modelData.country,currency:modelData.currency,denomination:modelData.denomination},tools.front,tools.back)}
                 }
                 Label {visible:!!tools.dataSet.result.candidates && !tools.dataSet.result.candidates.length;text:"Aday bulunamadı. Elle kayıt yapabilirsiniz."}
             }

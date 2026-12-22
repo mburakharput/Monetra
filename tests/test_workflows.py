@@ -1,4 +1,4 @@
-import os, io, zipfile, tempfile, unittest, time
+import os, zipfile, tempfile, unittest
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from monetra.storage import Store
@@ -31,6 +31,43 @@ class Workflow(unittest.TestCase):
             (80, 70), "20 MANAT", fill="black", font=ImageFont.load_default(size=95)
         )
         im.save(self.p)
+
+    def test_atlas_images(self):
+        import base64, json
+
+        path = self.root / "catalog.json"
+        entry = dict(
+            variant_id="m-az-20",
+            fields={"Test": "Kaynaklı ayrıntı"},
+            front=base64.b64encode(self.p.read_bytes()).decode(),
+            source_url="https://example.invalid",
+        )
+        doc = dict(schema=1, details=[entry])
+        path.write_text(json.dumps(doc))
+        with self.assertRaises(ValueError):
+            self.db.import_catalog(path)
+        entry.update(credit="Test", license="Test izni")
+        path.write_text(json.dumps(doc))
+        self.db.import_catalog(path)
+        snapshot(self.db, self.root / "photos.zip")
+        restore(self.db, self.root / "photos.zip")
+        row = self.db.variants("m-az")[3]
+        self.assertTrue(row["front"].startswith("data:image/jpeg"))
+        self.assertIn("Kaynaklı", row["facts"])
+        self.assertFalse(self.db.items())
+
+    def test_migration(self):
+        import sqlite3
+        from monetra.storage import SCHEMA
+
+        f = self.root / "v1.db"
+        with sqlite3.connect(f) as db:
+            db.executescript(SCHEMA)
+            db.execute(
+                "INSERT INTO item(id,country,currency,denomination,kind,quantity,condition,notes,created_on) VALUES('old','TR','TL','1','coin',1,'UNC','','2025-01-01')"
+            )
+        db.close()
+        self.assertEqual(Store(f).items()[0]["id"], "old")
 
     def test_series(self):
         self.db.wish("m-az-20", "200", "Normal", "")
@@ -103,20 +140,30 @@ class Workflow(unittest.TestCase):
         from monetra.recognize import analyze
 
         result = analyze([self.p], self.db, self.root / "photos")
-        self.assertIn("m-az-20", [x["id"] for x in result["candidates"]], result)
+        self.assertEqual(result["candidates"][0]["id"], "m-az-20", result)
+        self.assertEqual(result["shape"], "banknote")
         self.assertEqual(self.db.items(), [])
 
     def test_desktop(self):
         from PySide6.QtGui import QGuiApplication
-        from PySide6.QtQuick import QQuickWindow
+        from PySide6.QtQuick import QQuickWindow  # noqa: F401
         import shiboken6
         from PySide6.QtQml import QQmlApplicationEngine
         from monetra.controller import Controller
 
         app = QGuiApplication.instance() or QGuiApplication([])
         self.db.set_setting("setup", "yes")
-        self.db.save_item(self.item)
+        ident = self.db.save_item(self.item)
+        self.db.add_valuation(ident, "estimate", "12", "TRY", "Test")
         ctrl = Controller(self.root)
+        ctrl.run("link", dict(item=ident, variant=""))
+        self.assertFalse(ctrl.selected["variant_id"])
+        ctrl.run("link", dict(item=ident, variant="m-az-20"))
+        self.assertEqual(ctrl.linkedSeries["position"], 4)
+        ctrl.narrow({"country": "Türkiye"})
+        self.assertFalse(ctrl.items)
+        ctrl.narrow({})
+        ctrl.filter("", "all", "value")
         engine = QQmlApplicationEngine()
         engine.rootContext().setContextProperty("backend", ctrl)
         warnings = []
@@ -128,6 +175,7 @@ class Workflow(unittest.TestCase):
         win = engine.rootObjects()[0]
         for page in (
             "Genel Bakış",
+            "Ülkeler",
             "Dünya Paraları Atlası",
             "Akıllı Tanıma",
             "İstek Listesi",

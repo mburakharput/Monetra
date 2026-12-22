@@ -5,7 +5,7 @@ Tasarım referansı: Monetra'nın onaylı koyu masaüstü eskizi. Açık tema da
 ## İlk mimari
 - Python 3.12, PySide6, QML, SQLite.
 - Sorumluluklar: QML görünümü, QObject köprüsü, veri deposu, resim servisi.
-- Şema v2 ve v1 geçişi SQLite user_version ile denetlenir. Sonraki sürümler için ileri yönlü geçişler ve geri yükleme testi zorunlu. Daha sonraki ORM/Alembic geçişi mevcut kullanıcı verilerini korumalı.
+- Şema v3 ve v1–v2 geçişleri SQLite user_version ile denetlenir. Sonraki sürümler için ileri yönlü geçişler ve geri yükleme testi zorunlu. Daha sonraki ORM/Alembic geçişi mevcut kullanıcı verilerini korumalı.
 - Nominal değerler ve değerlemeler Decimal uyumlu metin olarak saklanır. Yerel kullanıcı verisi depo dışında.
 - Katalog kimliği ve fiziksel koleksiyon örneği ayrıdır. Bir serideki tek varyantın çok sayıda kopyası seri tamamlanma oranını artırmaz.
 
@@ -25,3 +25,9 @@ Tasarım referansı: Monetra'nın onaylı koyu masaüstü eskizi. Açık tema da
 - Geliştirme sürümündeki boş modüller tamamlanmış gösterilmez.
 - Görsellerin kullanma izni incelenir; katalog görselleri kişisel fotoğraflardan ayrılır.
 - Gerçek kullanıcı verileri, kimlik bilgileri, tokenlar, kişisel fotoğraflar depoya gönderilmez.
+
+## 0.2.0 doğrulama sınırları
+
+Linux üzerinde Qt offscreen ve sentetik kayıtlar kullanıldı. Optik okuma testi sade, yapay bir 20 MANAT görseli kullanır. Gerçek banknot ve madeni para doğruluğu ölçülmedi. Telefon uçları FastAPI istemcisiyle kontrol edildi. Windows paketinin temiz bir bilgisayarda açılması, fiziksel ağ testi, büyük katalog performansı ve tasarımla farklı DPI değerlerinde karşılaştırma açık.
+
+İlk sürümün SQLite katmanı korunuyor. Profil, TRY tabanlı değerleme ve fotoğraf kökü için varsayılanlar kullanılıyor. Kapsamlı çevrimiçi katalog sağlayıcıları, sürekli veri doğrulama, otomatik kur güncelleme, tüm dünyaya ait lisanslı fotoğraf ve tarihçe paketi, özel para sınıflandırma modeli, alternatif depolama konumları ve kurulum paketi henüz yok. Uygulama verileri günlük yedek seçeneğiyle yerelde saklanır. Ayrı bir fiziksel ortama düzenli kopya alın.

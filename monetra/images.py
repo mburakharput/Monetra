@@ -51,3 +51,24 @@ def import_photo(source, root):
     atomic_write(original, lambda f: f.write(data))
     atomic_write(thumb, lambda f: preview.save(f, format="JPEG", quality=90))
     return str(original.relative_to(root)), str(thumb.relative_to(root))
+
+
+def catalog_preview(value):
+    """Accept licensed inline photographs only. Never resolve paths or URLs."""
+    import base64
+
+    if not value:
+        return None
+    with Image.open(BytesIO(base64.b64decode(value, validate=True))) as im:
+        if (
+            im.format not in ("PNG", "JPEG", "WEBP")
+            or im.width * im.height > MAX_PIXELS
+            or getattr(im, "n_frames", 1) != 1
+        ):
+            raise ValueError("Geçersiz atlas görseli.")
+        im.thumbnail((800, 600))
+        buffer = BytesIO()
+        im.convert("RGB").save(buffer, format="JPEG", quality=86)
+        return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode(
+            "ascii"
+        )

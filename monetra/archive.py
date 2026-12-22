@@ -16,7 +16,7 @@ def check(folder):
         if (
             db.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
             or db.execute("PRAGMA foreign_key_check").fetchone()
-            or db.execute("PRAGMA user_version").fetchone()[0] != 2
+            or db.execute("PRAGMA user_version").fetchone()[0] not in (2, 3)
         ):
             raise ValueError("Yedek bütünlük kontrolü başarısız.")
         for row in db.execute(
@@ -96,6 +96,16 @@ def restore(store, source):
     with tempfile.TemporaryDirectory(dir=root) as temp:
         stage = Path(temp) / "incoming"
         unpack(source, stage)
+        from .storage import Store
+
+        staging = Store(stage / DB)
+        staging.stats()
+        staging.index()
+        staging.history()
+        staging.wishes()
+        staging.items()
+        for series in staging.series():
+            staging.variants(series["id"])
         snapshot(
             store,
             root / "backups" / datetime.now().strftime("onceki-%Y%m%d-%H%M%S-%f.zip"),

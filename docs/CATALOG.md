@@ -10,3 +10,7 @@ JSON kökünde `schema: 1` ve `countries`, `currencies`, `series`, `variants` li
 Tarih bilinmiyorsa null kullanılır. Tarihsel kayıtların durumu, tarih ve kaynak beyanı dışında tahmin edilmez. Kontrol tarihi eski olan güncel durum beyanları yeniden doğrulama gerektirir. Kaynak URL'si içe aktarımda ağdan otomatik doğrulanmaz; kullanıcı güvenilir bir kaynaktan hazırlanmış paketi seçmelidir.
 
 Başlangıçtaki altı gruba ek olarak katalog paketlerini içe aktararak atlası doldurmak mümkündür. Gelecek veri sağlayıcıları kaynak lisanslarını ve görsel kullanım izinlerini ayrı ayrı denetlemelidir. Dünyanın bütün para geçmişini kapsadığı doğrulanmadan hiçbir seri veya ülke eksiksiz aktarılmış sayılmaz.
+
+## Görsel ve ayrıntı paketi
+
+Kök seviyesindeki isteğe bağlı `details` dizisi mevcut bir varyanta veya aynı pakette tanımlanan bir varyanta bilgi ekler. Her nesnede `variant_id`, `source_url` ve metin çiftlerinden oluşan `fields` bulunur. Ölçü, malzeme, baskı, renk, ön ve arka yüz açıklaması, darphane, metal, ağırlık, imza gibi bilgiler bu alanda gösterilir. `front` ve `back` ham Base64 PNG/JPEG/WebP içerebilir. Görsel varsa `license` ve `credit` zorunludur. Aktaran kişi izinleri doğrulamalıdır. Yalnızca katalog önizlemeleri saklanır. Aynı kimliğin yeni ayrıntı paketi önceki ayrıntıları değiştirir, kişisel fotoğraflara dokunmaz. Paket sınırı 30 MB.

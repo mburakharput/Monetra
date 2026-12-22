@@ -10,6 +10,9 @@ def main():
     from PySide6.QtQml import QQmlApplicationEngine
     from .controller import Controller
 
+    import os
+
+    os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Fusion")
     app = QGuiApplication(sys.argv)
     QCoreApplication.setOrganizationName("Monetra")
     QCoreApplication.setApplicationName("Monetra")
@@ -19,6 +22,13 @@ def main():
             QStandardPaths.StandardLocation.AppLocalDataLocation
         )
     )
+    from PySide6.QtCore import QLockFile
+
+    root.mkdir(parents=True, exist_ok=True)
+    lock = QLockFile(str(root / "monetra.lock"))
+    lock.setStaleLockTime(0)
+    if not lock.tryLock(100):
+        return 2
     controller = Controller(root)
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("backend", controller)
@@ -29,7 +39,11 @@ def main():
     engine.load(QUrl.fromLocalFile(str(base / "qml" / "Main.qml")))
     if not engine.rootObjects():
         return 1
-    return app.exec()
+    code = app.exec()
+    import shiboken6
+
+    shiboken6.delete(engine)
+    return code
 
 
 if __name__ == "__main__":

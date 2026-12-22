@@ -64,11 +64,30 @@ def analyze(paths, store, folder):
     texts = []
     warnings = []
     signatures = []
+    shapes = []
     for p in paths:
         img = frame(p)
         if min(img.shape[:2]) < 160 or cv2.Laplacian(img, cv2.CV_64F).var() < 50:
             warnings.append("Bulanık veya düşük çözünürlüklü fotoğraf.")
         signatures.append(signature(img))
+        h, w = img.shape[:2]
+        if max(h, w) / min(h, w) > 1.65:
+            shapes.append("banknote")
+        else:
+            edges = cv2.Canny(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), 45, 130)
+            contours, _ = cv2.findContours(
+                edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+            )
+            for c in contours:
+                perimeter = cv2.arcLength(c, True)
+                area = cv2.contourArea(c)
+                if (
+                    perimeter
+                    and area > 0.22 * w * h
+                    and 4 * np.pi * area / perimeter**2 > 0.76
+                ):
+                    shapes.append("coin")
+                    break
         try:
             result, _ = reader()(img)
             texts.append(" ".join(r[1] for r in result or []))
@@ -77,6 +96,16 @@ def analyze(paths, store, folder):
             texts.append("")
     text = " ".join(texts).casefold()
     numbers = set(re.findall(r"\b\d+\b", text))
+    from datetime import date
+
+    years = sorted(
+        n for n in numbers if len(n) == 4 and 1500 <= int(n) <= date.today().year
+    )
+    shape = shapes[0] if len(set(shapes)) == 1 else ""
+    if len(set(shapes)) > 1:
+        warnings.append("Yüzlerin şekilleri uyumsuz.")
+    if years:
+        warnings.append("Okunan tarih basım yılı olmayabilir.")
     scores = {}
     for r in store.items():
         if not r["variant_id"]:
@@ -98,6 +127,22 @@ def analyze(paths, store, folder):
     candidates = []
     for s in store.series():
         for v in store.variants(s["id"]):
+            import base64
+
+            for index, face in enumerate(("front", "back")[: len(paths)]):
+                if not v.get(face):
+                    continue
+                binary = base64.b64decode(v[face].split(",", 1)[1])
+                image = cv2.imdecode(np.frombuffer(binary, np.uint8), cv2.IMREAD_COLOR)
+                if image is None:
+                    continue
+                ref = signature(image)
+                if min(ref.std(), signatures[index].std()) < 12:
+                    continue
+                corr = float(np.corrcoef(ref.ravel(), signatures[index].ravel())[0, 1])
+                if corr > 0.72:
+                    score_map = scores.setdefault(v["id"], {})
+                    score_map[index] = max(score_map.get(index, 0), corr)
             hints = [
                 v["currency"],
                 v["country"],
@@ -114,7 +159,10 @@ def analyze(paths, store, folder):
                 continue
             score = min(
                 100,
-                30 * number + 30 * unit + round(40 * sum(visual.values()) / len(paths)),
+                30 * number
+                + 25 * unit
+                + 10 * (v["kind"] == shape)
+                + round(35 * sum(visual.values()) / len(paths)),
             )
             candidates.append(dict(v, series=s["title"], score=score))
     if len(paths) == 2:
@@ -124,6 +172,8 @@ def analyze(paths, store, folder):
             warnings.append("İki yüzün aynı paraya ait olduğu doğrulanamadı.")
     return dict(
         text=" · ".join(texts)[:400],
+        years=years,
+        shape=shape,
         warnings=" ".join(warnings),
         candidates=sorted(candidates, key=lambda x: -x["score"])[:8],
     )

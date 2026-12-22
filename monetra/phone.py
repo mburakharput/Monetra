@@ -77,6 +77,8 @@ class Pair:
                         except Exception:
                             raise HTTPException(400, "Fotoğraf geçersiz.")
                         result.append(str(self.folder / rel))
+                if self.used or time.monotonic() > self.until:
+                    raise HTTPException(403)
                 self.used = True
                 self.receive(*result)
                 return '<meta charset="utf-8">Aktarıldı. Monetra üzerinden kontrol edip kaydedin.'

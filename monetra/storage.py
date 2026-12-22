@@ -144,7 +144,7 @@ class Store:
             if version == 0:
                 db.executescript("BEGIN;\n" + SCHEMA + "\nCOMMIT;")
                 # Schema one was installed above.
-            elif version not in (1, 2):
+            elif version not in (1, 2, 3):
                 raise RuntimeError(
                     "Desteklenmeyen veritabanı sürümü; veri değiştirilmedi."
                 )
@@ -158,6 +158,13 @@ class Store:
                 CREATE TABLE wish(variant_id TEXT PRIMARY KEY REFERENCES variant(id), budget TEXT, priority TEXT, notes TEXT);
                 CREATE TABLE rate(code TEXT, dated TEXT, amount TEXT, source TEXT, PRIMARY KEY(code,dated));
                 PRAGMA user_version=2;
+                COMMIT;""")
+
+            if version < 3:
+                db.executescript("""BEGIN;
+                CREATE TABLE detail(variant_id TEXT PRIMARY KEY REFERENCES variant(id), metadata TEXT NOT NULL,
+                    front TEXT, back TEXT, license TEXT, credit TEXT, source_url TEXT NOT NULL);
+                PRAGMA user_version=3;
                 COMMIT;""")
 
     @contextmanager
@@ -519,13 +526,46 @@ class Store:
                         f"INSERT INTO {table} ({','.join(keys)}) VALUES ({','.join('?' for _ in keys)})",
                         tuple(record[k] for k in keys),
                     )
+            for extra in doc.get("details", []):
+                from .images import catalog_preview
+
+                ident = required(extra.get("variant_id"), "Varyant")
+                fields = extra.get("fields", {})
+                if (
+                    not isinstance(fields, dict)
+                    or len(fields) > 40
+                    or not all(
+                        isinstance(v, str) and len(v) <= 1000 for v in fields.values()
+                    )
+                ):
+                    raise ValueError("Katalog alanları metin olmalı.")
+                front, back = [
+                    catalog_preview(extra.get(face)) for face in ("front", "back")
+                ]
+                credit = license_name = None
+                if front or back:
+                    credit = required(extra.get("credit"), "Görsel sahibi")
+                    license_name = required(extra.get("license"), "Kullanım izni")
+                db.execute(
+                    "INSERT OR REPLACE INTO detail VALUES (?,?,?,?,?,?,?)",
+                    (
+                        ident,
+                        json.dumps(fields, ensure_ascii=False),
+                        front,
+                        back,
+                        license_name,
+                        credit,
+                        source_url(extra.get("source_url")),
+                    ),
+                )
         return len(doc.get("variants", []))
 
     def series(self, search="", kind="all"):
         with self.connect() as db:
             rows = [
                 dict(r)
-                for r in db.execute("""SELECT s.*,c.name AS country,u.name AS currency
+                for r in db.execute("""SELECT s.*,c.name AS country,u.name AS currency,
+              (SELECT GROUP_CONCAT(title||' '||denomination,' ') FROM variant WHERE series_id=s.id) AS keywords
               FROM series s JOIN country c ON c.id=s.country_id JOIN currency u ON u.id=s.currency_id
               ORDER BY c.name,s.start_year DESC,s.title""")
             ]
@@ -537,7 +577,15 @@ class Store:
                 w
                 in " ".join(
                     str(r[k] or "")
-                    for k in ("country", "currency", "title", "start_year", "end_year")
+                    for k in (
+                        "country",
+                        "currency",
+                        "title",
+                        "start_year",
+                        "end_year",
+                        "keywords",
+                        "issuer",
+                    )
                 ).casefold()
                 for w in search.casefold().split()
             )
@@ -566,14 +614,32 @@ class Store:
             rows = [
                 dict(r)
                 for r in db.execute(
-                    """SELECT v.*,s.kind,c.name AS country,u.name AS currency,
+                    """SELECT v.*,s.kind,c.name AS country,u.name AS currency,d.front,d.back,d.license,d.credit,d.metadata,d.source_url AS detail_url,
                 COALESCE((SELECT SUM(quantity) FROM item WHERE variant_id=v.id),0) AS owned
                 FROM variant v JOIN series s ON s.id=v.series_id
                 JOIN country c ON c.id=s.country_id JOIN currency u ON u.id=s.currency_id
-                WHERE v.series_id=?""",
+                LEFT JOIN detail d ON d.variant_id=v.id WHERE v.series_id=?""",
                     (series_id,),
                 )
             ]
         for row in rows:
             row["status"] = legal_status(row)
+            row["facts"] = "\n".join(
+                f"{key} · {value}"
+                for key, value in json.loads(row["metadata"] or "{}").items()
+            )
         return sorted(rows, key=lambda r: (Decimal(r["denomination"]), r["title"]))
+
+    def index(self):
+        with self.connect() as db:
+            records = [
+                dict(r)
+                for r in db.execute("""SELECT v.*,c.name AS country,u.name AS currency,s.kind,s.title AS series,
+                (SELECT SUM(quantity) FROM item WHERE variant_id=v.id) AS owned
+                FROM variant v JOIN series s ON v.series_id=s.id JOIN country c ON c.id=s.country_id
+                JOIN currency u ON s.currency_id=u.id ORDER BY c.name,s.start_year,CAST(v.denomination AS REAL)""")
+            ]
+        for row in records:
+            row["status"] = legal_status(row)
+            row["label"] = f"{row['country']} · {row['series']} · {row['title']}"
+        return records
