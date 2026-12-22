@@ -34,11 +34,12 @@ COUNTRIES = {
 
 
 class Pack:
-    def __init__(self):
+    def __init__(self, countries=COUNTRIES):
+        self.countries = countries
         self.data = dict(
             schema=1, countries=[], currencies=[], series=[], variants=[], details=[]
         )
-        for region, (name, unit, currency, symbol, *_) in COUNTRIES.items():
+        for region, (name, unit, currency, symbol, *_) in self.countries.items():
             self.data["countries"].append(
                 dict(id="m-" + region, name=name, iso2=region)
             )
@@ -57,7 +58,7 @@ class Pack:
         coin=False,
         description="",
     ):
-        _, unit, _, _, bank, mint = COUNTRIES[region]
+        _, unit, _, _, bank, mint = self.countries[region]
         sid = f"world-{region.lower()}-{key}"
         self.data["series"].append(
             dict(
@@ -91,6 +92,7 @@ class Pack:
         facts=None,
         reference=None,
         note="",
+        evidence="current",
     ):
         ident = (
             sid
@@ -107,7 +109,7 @@ class Pack:
                 issue_date=issued,
                 legal_from=issued,
                 legal_until=until,
-                status_evidence="withdrawn" if until else "current",
+                status_evidence="withdrawn" if until else evidence,
                 source_url=source,
                 checked_on=CHECK,
                 description=note,

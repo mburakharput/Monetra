@@ -68,7 +68,11 @@ class HistoricNotes(TestCase):
         self.assertEqual(numbers_in("20 manat 2006"), {"20", "2006"})
 
     def test_v05_upgrade(self):
-        with patch("monetra.turkey.install"), patch("monetra.world.install"):
+        with (
+            patch("monetra.turkey.install"),
+            patch("monetra.world.install"),
+            patch("monetra.neighbors.install"),
+        ):
             old = Store(self.store.path.parent / "old.sqlite3")
             seed(old)
         self.assertEqual(len(old.index()), 96)
@@ -85,6 +89,6 @@ class HistoricNotes(TestCase):
         snapshot = old.items()
         seed(old)
         seed(old)
-        self.assertEqual(len(old.index()), 330)
+        self.assertEqual(len(old.index()), 386)
         self.assertEqual(old.items(), snapshot)
         self.assertTrue(old.variants("m-e9")[0]["excluded"])

@@ -51,3 +51,7 @@ Türkiye'nin E1–E7 grupları, Atlas tarih sorgusu, gruplanmış nominal değer
 ## 0.7.0 · Dünya kataloğu 1
 
 ABD, Kanada ve Japonya için 101 banknot ve 19 madeni para kaydı eklendi. Kanada Merkez Bankası Müzesi serileri, Japonya Merkez Bankasının geçerli banknot listesi, ABD Para Eğitim Programı tasarım dönemleri ve resmî madeni para özellikleri kullanıldı. Kaynak bağlantıları kayıtlarla birlikte saklanır. Japonya'da ilk ihraç yılları, ABD'de tasarım dönemleri gruplama amacıyla kullanılır. İhracın durması geçerliliğin sona erdiği anlamına gelmez. Bütün darphane, baskı, imza ve yıllık tasarım çeşitleri kapsanmaz. Harici görsel eklenmedi.
+
+## 0.8.0 · Komşu ülkeler
+
+12 grupta 50 banknot ve 6 madeni para eklendi. Bulgar levası ve Yunan drahmisi tarihsel gruplardır. Ermenistan anma paraları ayrı izlenir. İran kayıtları ikincil katalogdan, Suriye kupürleri SANA tarafından bildirilen ilk duyurudan alınmıştır. Bu iki seçkide güncel geçerlilik doğrulanmamıştır. Kaynak bağlantıları her kayıtta yer alır.

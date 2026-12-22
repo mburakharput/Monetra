@@ -14,7 +14,7 @@ class WorldAtlas(TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.store = Store(Path(temp.name) / "collection.sqlite3")
-        with patch("monetra.world.install"):
+        with patch("monetra.world.install"), patch("monetra.neighbors.install"):
             seed(self.store)
         self.assertEqual(len(self.store.index()), 210)
 
@@ -34,7 +34,7 @@ class WorldAtlas(TestCase):
         seed(self.store)
         self.assertEqual(self.store.items(), original)
         self.assertTrue(self.store.variants("m-e9")[0]["excluded"])
-        self.assertEqual(len(self.store.index()), 330)
+        self.assertEqual(len(self.store.index()), 386)
 
     def test_sources_and_search(self):
         seed(self.store)
@@ -70,3 +70,35 @@ class WorldAtlas(TestCase):
         self.assertEqual(quarter["denomination"], "0.25")
         self.assertIn("5,67 g", quarter["facts"])
         self.assertEqual(numbers_in("1000円"), {"1000"})
+
+    def test_neighbors_upgrade(self):
+        with patch("monetra.neighbors.install"):
+            seed(self.store)
+        self.assertEqual(len(self.store.index()), 330)
+        self.store.exclude("world-ca-1935-500", True)
+        seed(self.store)
+        seed(self.store)
+        self.assertEqual(len(self.store.index()), 386)
+        self.assertTrue(
+            any(v["excluded"] for v in self.store.variants("world-ca-1935"))
+        )
+        self.assertEqual(len(self.store.series("BGN")), 3)
+        self.assertEqual(len(self.store.variants("world-am-jubilee")), 6)
+        self.assertEqual(
+            len(
+                [
+                    v
+                    for v in self.store.index()
+                    if v["country"] == "Yunanistan" and v["denomination"] == "5000"
+                ]
+            ),
+            2,
+        )
+        for region in ("İran", "Suriye"):
+            self.assertTrue(
+                all(
+                    v["status_evidence"] == "unknown"
+                    for v in self.store.index()
+                    if v["country"] == region
+                )
+            )
