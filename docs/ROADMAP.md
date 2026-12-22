@@ -5,11 +5,11 @@ Tasarım referansı: Monetra'nın onaylı koyu masaüstü eskizi. Açık tema da
 ## İlk mimari
 - Python 3.12, PySide6, QML, SQLite.
 - Sorumluluklar: QML görünümü, QObject köprüsü, veri deposu, resim servisi.
-- İlk şema sürümü SQLite user_version ile denetlenir. Sonraki sürümler için ileri yönlü geçişler ve geri yükleme testi zorunlu. Daha sonraki ORM/Alembic geçişi mevcut kullanıcı verilerini korumalı.
+- Şema v2 ve v1 geçişi SQLite user_version ile denetlenir. Sonraki sürümler için ileri yönlü geçişler ve geri yükleme testi zorunlu. Daha sonraki ORM/Alembic geçişi mevcut kullanıcı verilerini korumalı.
 - Nominal değerler ve değerlemeler Decimal uyumlu metin olarak saklanır. Yerel kullanıcı verisi depo dışında.
 - Katalog kimliği ve fiziksel koleksiyon örneği ayrıdır. Bir serideki tek varyantın çok sayıda kopyası seri tamamlanma oranını artırmaz.
 
-## Sonraki aşamalar
+## Hedef kapsam (kısmen uygulandı, 0.2.0 durumunu README üzerinden izleyin)
 1. İlk arayüzün Windows ortamında gerçek görsel doğrulaması: 100/125/150% DPI, uzun metin, klavye erişilebilirliği, responsive QML ve orijinal simgenin ikon boyutları.
 2. Katalog sağlayıcıları: ülke/ihraç otoritesi/tarihsel sınırlar, para reformları, emisyon ve kupürler, varyantlar; merkez bankası önceliği; alan düzeyinde kaynaklar, lisanslı ön/arka yüz görselleri, veri kapsamı ve eşleşme doğrulaması. Atlas tüm ülkelerin tarihsel ve güncel banknot/madeni paralarını koleksiyondan bağımsız gösterir. Veri kapsamı dürüst belirtilir.
 3. Koleksiyon: fiziksel örnek/lot ayrımı, kondisyon, seri numarası, darphane, istek listesi, kapsamı belirtilmiş kupür ve varyant tamamlama; mevcut kayda katalog eşleşmesi ekleme.

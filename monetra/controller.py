@@ -1,110 +1,201 @@
 """QML bridge. No database queries in presentation code."""
+
 from pathlib import Path
 from PySide6.QtCore import QObject, Property, Signal, Slot, QUrl
 from .storage import Store
+from .catalog import seed, summary
 from .images import import_photo
+
 
 class Controller(QObject):
     changed = Signal()
     message = Signal(str)
+
     def __init__(self, root):
         super().__init__()
-        self.root=Path(root)
-        self.store=Store(self.root/"collection.sqlite3")
-        self.photo_root=self.root/"photos"
-        self._dark=self.store.get_setting("theme","dark")!="light"
-        self._search=""
-        self._kind="all"
-        self._sort="new"
-        self._items=[]
-        self._series=[]
-        self._stats={}
-        self._selected=""
-        self._selected_series=""
-        self._variants=[]
+        self.root = Path(root)
+        self.store = Store(self.root / "collection.sqlite3")
+        import socket
+        from PySide6.QtCore import QTimer
+        from datetime import datetime
+        from .phone import local
+
+        seed(self.store)
+        try:
+            ip = next(
+                (
+                    x
+                    for x in socket.gethostbyname_ex(socket.gethostname())[2]
+                    if local(x)
+                ),
+                "",
+            )
+        except OSError:
+            ip = ""
+        self.pair = None
+        self._extra = dict(
+            qr="",
+            busy=False,
+            result={},
+            ip=ip,
+            front="",
+            back="",
+            today=datetime.now().date().isoformat(),
+        )
+        self.done.connect(self.finish)
+        self.incoming.connect(self.received)
+        if (
+            self.store.get_setting("auto", "0") == "1"
+            and not (
+                self.root / "backups" / datetime.now().strftime("auto-%Y%m%d.zip")
+            ).exists()
+        ):
+            QTimer.singleShot(0, lambda: self.run("auto", {}))
+        self.photo_root = self.root / "photos"
+        self._dark = self.store.get_setting("theme", "dark") != "light"
+        self._search = ""
+        self._kind = "all"
+        self._sort = "new"
+        self._items = []
+        self._series = []
+        self._stats = {}
+        self._selected = ""
+        self._selected_series = ""
+        self._variants = []
         self.refresh()
 
     def _photo_url(self, rel):
         if not rel:
             return ""
-        root=self.photo_root.resolve()
-        file=(root/rel).resolve()
-        return QUrl.fromLocalFile(str(file)).toString() if file.is_relative_to(root) and file.is_file() else ""
+        root = self.photo_root.resolve()
+        file = (root / rel).resolve()
+        return (
+            QUrl.fromLocalFile(str(file)).toString()
+            if file.is_relative_to(root) and file.is_file()
+            else ""
+        )
 
-    def present(self,item):
-        return {**item, "front_url":self._photo_url(item["front_preview"]), "back_url":self._photo_url(item["back_preview"]),
-                "front_original":self._photo_url(item["front_path"]),"back_original":self._photo_url(item["back_path"]),
-                "kind_label":"Banknot" if item["kind"]=="banknote" else "Madeni para"}
+    def present(self, item):
+        return {
+            **item,
+            "front_url": self._photo_url(item["front_preview"]),
+            "back_url": self._photo_url(item["back_preview"]),
+            "front_original": self._photo_url(item["front_path"]),
+            "back_original": self._photo_url(item["back_path"]),
+            "kind_label": "Banknot" if item["kind"] == "banknote" else "Madeni para",
+        }
 
     def refresh(self):
-        self._items=[self.present(r) for r in self.store.items(self._search,self._kind,self._sort)]
-        self._series=self.store.series(self._search,self._kind)
-        self._stats=self.store.stats()
-        if not any(x["id"]==self._selected for x in self._items):
-            self._selected=self._items[0]["id"] if self._items else ""
-        if not any(x["id"]==self._selected_series for x in self._series):
-            self._selected_series=self._series[0]["id"] if self._series else ""
-        self._variants=self.store.variants(self._selected_series) if self._selected_series else []
+        self._items = [
+            self.present(r)
+            for r in self.store.items(self._search, self._kind, self._sort)
+        ]
+        self._series = self.store.series(self._search, self._kind)
+        self._stats = self.store.stats()
+        if not any(x["id"] == self._selected for x in self._items):
+            self._selected = self._items[0]["id"] if self._items else ""
+        if not any(x["id"] == self._selected_series for x in self._series):
+            self._selected_series = self._series[0]["id"] if self._series else ""
+        self._variants = (
+            self.store.variants(self._selected_series) if self._selected_series else []
+        )
+        with self.store.connect() as db:
+            rates = [
+                dict(x) for x in db.execute("SELECT * FROM rate ORDER BY dated DESC")
+            ]
+        self._extra.update(
+            rates=rates,
+            wishes=self.store.wishes(),
+            history=self.store.history(),
+            setup=self.store.get_setting("setup", "") == "yes",
+            name=self.store.get_setting("name", "Monetra"),
+            auto=self.store.get_setting("auto", "0") == "1",
+            summary=summary(self._variants),
+        )
         self.changed.emit()
 
-    @Property(bool,notify=changed)
-    def dark(self): return self._dark
-    @Property("QVariantList",notify=changed)
-    def items(self): return self._items
-    @Property("QVariantList",notify=changed)
-    def series(self): return self._series
-    @Property("QVariantList",notify=changed)
-    def variants(self): return self._variants
-    @Property("QVariantMap",notify=changed)
-    def stats(self): return self._stats
-    @Property("QVariantMap",notify=changed)
-    def selected(self): return next((x for x in self._items if x["id"]==self._selected),{})
-    @Property("QVariantMap",notify=changed)
-    def selectedSeries(self): return next((x for x in self._series if x["id"]==self._selected_series),{})
-    @Property("QVariantMap",notify=changed)
+    @Property(bool, notify=changed)
+    def dark(self):
+        return self._dark
+
+    @Property("QVariantList", notify=changed)
+    def items(self):
+        return self._items
+
+    @Property("QVariantList", notify=changed)
+    def series(self):
+        return self._series
+
+    @Property("QVariantList", notify=changed)
+    def variants(self):
+        return self._variants
+
+    @Property("QVariantMap", notify=changed)
+    def stats(self):
+        return self._stats
+
+    @Property("QVariantMap", notify=changed)
+    def selected(self):
+        return next((x for x in self._items if x["id"] == self._selected), {})
+
+    @Property("QVariantMap", notify=changed)
+    def selectedSeries(self):
+        return next((x for x in self._series if x["id"] == self._selected_series), {})
+
+    @Property("QVariantMap", notify=changed)
     def linkedSeries(self):
-        return self.store.linked_series(self.selected.get("variant_id"))
+        ident = self.selected.get("variant_id")
+        series = self.store.linked_series(ident)
+        if series:
+            series.update(summary(series["variants"], ident))
+        return series
 
     @Slot(bool)
     def setDark(self, value):
-        self._dark=value
-        self.store.set_setting("theme","dark" if value else "light")
+        self._dark = value
+        self.store.set_setting("theme", "dark" if value else "light")
         self.changed.emit()
 
-    @Slot(str,str,str)
-    def filter(self, search,kind,sort):
-        self._search,self._kind,self._sort=search,kind,sort
+    @Slot(str, str, str)
+    def filter(self, search, kind, sort):
+        self._search, self._kind, self._sort = search, kind, sort
         self.refresh()
 
     @Slot(str)
     def select(self, ident):
-        self._selected=ident
+        self._selected = ident
         self.changed.emit()
 
     @Slot(str)
     def selectSeries(self, ident):
-        self._selected_series=ident
-        self._variants=self.store.variants(ident)
+        self._selected_series = ident
+        self._variants = self.store.variants(ident)
+        self._extra["summary"] = summary(self._variants)
         self.changed.emit()
 
     @Slot("QVariantMap", QUrl, QUrl, result=bool)
     def save(self, data, front, back):
+        if self._extra["busy"]:
+            return False
         try:
-            old=next((r for r in self.store.items() if r["id"]==data.get("id")),{})
-            for face,url in (("front",front),("back",back)):
+            old = next((r for r in self.store.items() if r["id"] == data.get("id")), {})
+            for face, url in (("front", front), ("back", back)):
                 if url.isLocalFile():
-                    original,preview=import_photo(url.toLocalFile(),self.photo_root)
+                    original, preview = import_photo(url.toLocalFile(), self.photo_root)
                 else:
-                    original,preview=old.get(face+"_path"),old.get(face+"_preview")
-                data[face+"_path"],data[face+"_preview"]=original,preview
-            ident=self.store.save_item(data)
-            self._selected=ident
-            self._search,self._kind="","all"
+                    original, preview = (
+                        old.get(face + "_path"),
+                        old.get(face + "_preview"),
+                    )
+                data[face + "_path"], data[face + "_preview"] = original, preview
+            ident = self.store.save_item(data)
+            self._selected = ident
+            self._search, self._kind = "", "all"
             self.refresh()
             self.message.emit("Koleksiyon kaydı kaydedildi.")
             return True
         except Exception as exc:
-            self.message.emit("Kayıt yapılamadı: "+str(exc))
+            self.message.emit("Kayıt yapılamadı: " + str(exc))
             return False
 
     @Slot(str)
@@ -114,22 +205,147 @@ class Controller(QObject):
             self.refresh()
             self.message.emit("Kayıt silindi. Fotoğraf arşivi korundu.")
         except Exception as exc:
-            self.message.emit("Silinemedi: "+str(exc))
+            self.message.emit("Silinemedi: " + str(exc))
 
     @Slot(QUrl)
-    def importCatalog(self,url):
+    def importCatalog(self, url):
         try:
-            n=self.store.import_catalog(url.toLocalFile())
+            n = self.store.import_catalog(url.toLocalFile())
             self.refresh()
-            self.message.emit(f"Katalog içe aktarıldı ({n} varyant). Kaynakları ayrıca doğrulayın.")
+            self.message.emit(
+                f"Katalog içe aktarıldı ({n} varyant). Kaynakları ayrıca doğrulayın."
+            )
         except Exception as exc:
-            self.message.emit("Katalog yüklenemedi: "+str(exc))
+            self.message.emit("Katalog yüklenemedi: " + str(exc))
 
-    @Slot(str,str,str,str)
+    @Slot(str, str, str, str)
     def addEstimate(self, ident, amount, currency, source):
         try:
-            self.store.add_valuation(ident,"estimate",amount,currency,source)
+            self.store.add_valuation(ident, "estimate", amount, currency, source)
             self.refresh()
             self.message.emit("Değerleme kaydedildi.")
         except Exception as exc:
-            self.message.emit("Değerleme kaydedilemedi: "+str(exc))
+            self.message.emit("Değerleme kaydedilemedi: " + str(exc))
+
+    done = Signal(object)
+    incoming = Signal(str, str)
+
+    @Property("QVariantMap", notify=changed)
+    def extra(self):
+        return self._extra
+
+    @Slot(str, "QVariantMap")
+    def run(self, op, args):
+        from .archive import snapshot, restore, report
+        from .phone import Pair
+        from .recognize import analyze
+        from datetime import datetime
+        import threading
+
+        if self._extra["busy"]:
+            self.message.emit("İşlem devam ediyor.")
+            return
+        try:
+            if op == "stop":
+                if self.pair:
+                    self.pair.stop()
+                self._extra["qr"] = ""
+            elif op == "phone":
+                if self.pair:
+                    self.pair.stop()
+                self.pair = Pair(
+                    self.root / "incoming" / str(datetime.now().timestamp()),
+                    self.incoming.emit,
+                )
+                self._extra["qr"] = self.pair.start(args["ip"])
+            elif op == "wish":
+                self.store.wish(
+                    args["id"], args["budget"], args["priority"], args["notes"]
+                )
+            elif op == "forget":
+                with self.store.connect() as db:
+                    db.execute("DELETE FROM wish WHERE variant_id=?", (args["id"],))
+            elif op == "setup":
+                self.store.set_setting("name", args["name"].strip() or "Monetra")
+                self.store.set_setting("auto", "1" if args["auto"] else "0")
+                self.store.set_setting("setup", "yes")
+            elif op == "rate":
+                self.store.rate(
+                    args["code"], args["amount"], args["date"], args["source"]
+                )
+            elif op == "valuation":
+                self.store.add_valuation(
+                    args["id"],
+                    args["kind"],
+                    args["amount"],
+                    args["code"],
+                    args["source"],
+                    args["date"],
+                )
+            elif op in ("backup", "restore", "report", "recognize", "catalog", "auto"):
+                if op == "restore" and self.pair:
+                    self.pair.stop()
+                    self._extra["qr"] = ""
+                path = Path(QUrl(args.get("url", "")).toLocalFile())
+                rows = self._items
+                self._extra["busy"] = True
+                self.changed.emit()
+
+                def work():
+                    try:
+                        result = {}
+                        if op == "auto":
+                            snapshot(
+                                self.store,
+                                self.root
+                                / "backups"
+                                / datetime.now().strftime("auto-%Y%m%d.zip"),
+                            )
+                        elif op == "backup":
+                            snapshot(self.store, path)
+                        elif op == "restore":
+                            restore(self.store, path)
+                        elif op == "report":
+                            report(rows, path)
+                        elif op == "catalog":
+                            self.store.import_catalog(path)
+                        else:
+                            paths = [
+                                QUrl(args[k]).toLocalFile()
+                                for k in ("front", "back")
+                                if args.get(k)
+                            ]
+                            if not paths:
+                                raise ValueError("Ön yüz seçin.")
+                            result = analyze(paths, self.store, self.photo_root)
+                        self.done.emit((op, result, ""))
+                    except Exception as exc:
+                        self.done.emit((op, {}, str(exc)))
+
+                threading.Thread(target=work, daemon=True).start()
+                return
+            self.refresh()
+            self.message.emit("İşlem tamamlandı.")
+        except Exception as exc:
+            self.message.emit(str(exc))
+
+    @Slot(object)
+    def finish(self, result):
+        op, data, error = result
+        self._extra["busy"] = False
+        if op == "recognize":
+            self._extra["result"] = data
+        if op == "restore" and not error:
+            self._dark = self.store.get_setting("theme", "dark") == "dark"
+        self.refresh()
+        self.message.emit(error or "İşlem tamamlandı.")
+
+    @Slot(str, str)
+    def received(self, a, b):
+        self.run("stop", {})
+        self._extra["front"] = QUrl.fromLocalFile(a).toString()
+        self._extra["back"] = QUrl.fromLocalFile(b).toString() if b else ""
+        self.changed.emit()
+        self.photosReady.emit()
+
+    photosReady = Signal()

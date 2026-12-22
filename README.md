@@ -1,41 +1,20 @@
 # Monetra
 
-Akıllı banknot ve madeni para koleksiyon yönetimi, otomatik para tanıma ve kapsamlı dünya paraları atlası.
+Banknot ve madeni para koleksiyonu, fotoğraftan eşleşme önerileri ve dünya paraları atlası.
 
 ![Monetra](monetra/assets/monetra-logo.png)
 
-**0.1.0 — geliştirme başlangıcı** · Windows hedefli Python + PySide6 + Qt Quick/QML masaüstü uygulaması.
+## Windows için 0.2.0 geliştirme sürümü
 
-## Başlatma (Windows)
+Python 3.12 ile `Baslat.bat` dosyasını açın. İlk kurulumda internet gerekir. Yerel testler için `Test-Windows.ps1`, testten sonra taşınabilir klasör oluşturmak için `Build-Windows.ps1` kullanılır. GitHub Actions yoktur.
 
-Python 3.12 kurulu olmalı. `Baslat.bat` ile bağımlılıkları sanal ortamda kurup uygulamayı açın. Alternatif:
+- **Koleksiyon** bölümünden iki yüzü, adet, kondisyon, darphane, seri numarası, edinme tarihi ve notları kaydedin. Seri numarası olan bir örnek tek parçadır.
+- **Atlas** içinden kupür seçerek kaydı bağlayın. Türkiye E8 ve E9, Azerbaycan manat ve qəpik grupları, Euro Bölgesi birinci ve Europa serileri başlangıç kapsamıdır. 38 kupür kaydı vardır. Bu gruplar bütün tasarım ve baskı çeşitlerini kapsamaz. Görsel lisansları doğrulanmadan harici katalog resimleri paketlenmez. [Veri biçimi](docs/CATALOG.md)
+- **Akıllı Tanıma** ekranında fotoğraf seçin veya özel ağdaki bilgisayar IPv4 adresiyle QR kod oluşturun. Bağlantı tek gönderim için beş dakika geçerlidir. HTTP şifrelenmez. Yalnızca güvenilir ağda kullanın. Gönderilen görüntüler profilin incoming dizininde kalır. OCR ve kayıtlı fotoğraf benzerliği yereldir. Puan tahmindir. Yıl, baskı ve iki yüzün aynı fiziksel örneğe ait olup olmadığı elle kontrol edilmelidir.
+- **Değer Analizi** ekranında alış bedeli ve tahmini değeri parça başına girin. Kur olarak bir yabancı birimin TL karşılığını girin. En yeni tarihli kurlar kullanılır. Eksik kur veya değer bulunan parçalar toplam dışında kalır.
+- **Rapor** düğmesi filtrelenen envanteri PDF, XLSX veya CSV olarak dışa aktarır.
+- **Yedekleme** veritabanını ve fotoğraf arşivini kapsar. Kişisel arşivde silinen kayıtların resimleri de kalır. Bekleyen telefon aktarımları yedeklenmez. ZIP şifrelenmez. Yalnızca kendi güvenilir yedeğinizi geri yükleyin. Önceki koleksiyon backups klasöründe korunur. Otomatik yedek seçilirse günün ilk açılışında yerel kopya alınır.
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
-.\.venv\Scripts\python.exe -m monetra
-```
+[Onaylı tasarım eskizi](docs/approved-interface-reference.png) · [Geliştirme notları](docs/ROADMAP.md)
 
-## Bu sürüm
-
-- Onaylı tasarım referansına dayalı koyu/açık tema, sol menü, dinamik istatistik kartları.
-- Banknot ve madeni para manuel kayıtları, fotoğrafın iki yüzü, düzenleme/silme, arama ve filtreleme.
-- Yerel SQLite veritabanı ve kullanıcı profili altındaki resim arşivi.
-- Dünya Paraları Atlası: ayrı ülke, para birimi, emisyon ve varyant tabloları, kaynak tarihli JSON içe aktarma, koleksiyon bağlantısı.
-- Seri tamamlamada benzersiz varyant sayımı; kısmi katalog durumu gösterilir.
-- Kaynaklı TRY değerlemeleri ve kapsam bilgisi; diğer para birimleri otomatik birleştirilmez.
-
-**Henüz tamamlanmadı:** doğrulanmış dünya kataloğu ve görselleri, tanıma modelleri/OCR, telefon aktarımı, katalog güncelleme adaptörleri, eksik parça istek listesi, kur dönüşümü, yedekleme/geri yükleme, raporlama, Windows paketleme. İlk atlas boş gelir; doğrulanmış veri seti olmadan tarihsel bilgi uydurulmaz.
-
-Tasarım eskizindeki görseller ve istatistikler yalnızca görsel referanstır; veri seti değildir. [Tasarım referansı](docs/approved-interface-reference.png).
-
-## Testler (manuel)
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
-
-GitHub Actions yoktur. Testler yerel ortamda manuel çalıştırılır. Kişisel fotoğraflar ve veritabanı depoya eklenmez.
-
-- [Teknik yol haritası](docs/ROADMAP.md)
-- [Katalog veri paketi biçimi](docs/CATALOG.md)
+Windows paketleme ve gerçek telefon bağlantısı henüz cihaz üzerinde doğrulanmadı.

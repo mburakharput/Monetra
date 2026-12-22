@@ -1,9 +1,9 @@
 [project]
 name = "monetra"
-version = "0.1.0"
+version = "0.2.0"
 description = "Kişisel para koleksiyonu ve dünya paraları atlası"
 requires-python = ">=3.12,<3.15"
-dependencies = ["PySide6>=6.8,<7", "Pillow>=11,<14"]
+dependencies = ["PySide6>=6.8,<7", "Pillow>=11,<14", "qrcode>=8", "fastapi>=0.115", "uvicorn>=0.30", "python-multipart>=0.0.20", "openpyxl>=3.1", "reportlab>=4", "rapidocr-onnxruntime>=1.4.4,<2", "opencv-python>=4.9", "numpy>=1.26"]
 
 [project.scripts]
 monetra = "monetra.__main__:main"
@@ -17,3 +17,7 @@ monetra = ["qml/*.qml", "assets/*"]
 
 [tool.setuptools.packages.find]
 include = ["monetra*"]
+
+[project.optional-dependencies]
+test = ["httpx>=0.28,<1"]
+build = ["pyinstaller>=6.12"]

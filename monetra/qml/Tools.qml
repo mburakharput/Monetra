@@ -1,0 +1,85 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls
+import QtQuick.Dialogs as Files
+
+Pane {
+    id: tools
+    required property string page
+    property var dataSet: backend.extra
+    property string front: ""
+    property string back: ""
+    property string face: ""
+    signal edit(var record,string frontUrl,string backUrl)
+    signal setup()
+    Connections {
+        target: backend
+        function onPhotosReady() {
+            tools.front=backend.extra.front
+            tools.back=backend.extra.back
+            tools.match()
+        }
+    }
+    function match() { backend.run("recognize",{front:front,back:back}) }
+    Files.FileDialog { id: choose; nameFilters:["Fotoğraf (*.jpg *.jpeg *.png *.webp)"]; onAccepted: { if(tools.face==="front") tools.front=selectedFile.toString(); else tools.back=selectedFile.toString() } }
+    Files.FileDialog { id: backup; fileMode: Files.FileDialog.SaveFile; defaultSuffix:"zip"; nameFilters:["Monetra (*.zip)"]; onAccepted: backend.run("backup",{url:selectedFile.toString()}) }
+    Files.FileDialog { id: recover; nameFilters:["Monetra (*.zip)"]; onAccepted: confirm.open() }
+    Dialog {
+        id: confirm; modal:true; anchors.centerIn: parent; width:450
+        title:"Arşivi geri yükle"; standardButtons:Dialog.Yes|Dialog.No
+        Label { width:parent.width; wrapMode:Text.Wrap; text:"Yalnızca kendi güvenilir yedeğinizi seçin. Mevcut koleksiyonun güvenlik kopyası alınacak, ardından veriler değiştirilecek. Devam edilsin mi?" }
+        onAccepted:backend.run("restore",{url:recover.selectedFile.toString()})
+    }
+    ScrollView {
+        anchors.fill:parent
+        contentWidth:availableWidth
+        ColumnLayout {
+            width:parent.width; spacing:12
+            Label { text:tools.page; font.pixelSize:23; font.bold:true }
+            ColumnLayout {
+                visible: tools.page==="Akıllı Tanıma"; Layout.fillWidth:true
+                Label { text:"Yalnızca güvendiğiniz özel Wi-Fi ağında kullanın. Yerel HTTP aktarımı şifrelenmez. QR kod 5 dakika ve tek gönderim için geçerlidir."; wrapMode:Text.Wrap; Layout.fillWidth:true }
+                RowLayout {
+                    TextField {id:ip;text:tools.dataSet.ip;placeholderText:"Bilgisayarın yerel IPv4 adresi";Layout.preferredWidth:240}
+                    Button {text:"QR oluştur"; onClicked:{backend.run("phone",{ip:ip.text});expiry.restart()} }
+                    Button {text:"Aktarımı kapat";enabled:!!tools.dataSet.qr;onClicked:backend.run("stop",{})}
+                    Timer {id:expiry;interval:300000;onTriggered:backend.run("stop",{})}
+                }
+                Image { source:tools.dataSet.qr;visible:!!source.toString();Layout.preferredWidth:210;Layout.preferredHeight:210; smooth:false }
+                RowLayout {
+                    Repeater {
+                        model:["front","back"]
+                        ColumnLayout {
+                            Image { source:modelData==="front"?tools.front:tools.back;Layout.preferredHeight:110; Layout.preferredWidth:225;fillMode:Image.PreserveAspectFit;asynchronous:true;sourceSize.width:400 }
+                            Button {text:modelData==="front"?"Ön yüz seç":"Arka yüz seç";onClicked:{tools.face=modelData;choose.open()} }
+                        }
+                    }
+                    Button { text:"Analiz et";enabled:!!tools.front;onClicked:tools.match() }
+                    Button { text:"Elle kaydet";onClicked:tools.edit({},tools.front,tools.back) }
+                }
+                Label {Layout.fillWidth:true;wrapMode:Text.Wrap;text:(tools.dataSet.result.warnings||"")+" "+(tools.dataSet.result.text||"");textFormat:Text.PlainText}
+                Label { text:"Eşleşme puanı olasılık değildir. Bir adayı seçip bilgileri ve iki yüzü kontrol edin." }
+                Repeater {
+                    model:tools.dataSet.result.candidates||[]
+                    Button {text:modelData.score+"/100   "+modelData.country+" · "+modelData.series+" · "+modelData.title;onClicked:tools.edit({variant_id:modelData.id,kind:modelData.kind,country:modelData.country,currency:modelData.currency,denomination:modelData.denomination},tools.front,tools.back)}
+                }
+                Label {visible:!!tools.dataSet.result.candidates && !tools.dataSet.result.candidates.length;text:"Aday bulunamadı. Elle kayıt yapabilirsiniz."}
+            }
+            ColumnLayout {
+                visible:tools.page==="Yedekleme ve Ayarlar"
+                Button { text:"Koleksiyon tercihleri";onClicked:tools.setup() }
+                Button { text:"Veritabanı ve fotoğrafları yedekle";onClicked:backup.open() }
+                Button { text:"Yedekten geri yükle";onClicked:recover.open() }
+                Label {text:"Yedekler kişisel bilgiler içerir. Güvenli bir klasör seçin."}
+            }
+            Repeater {
+                model:tools.page==="İstek Listesi"?tools.dataSet.wishes:[]
+                RowLayout {
+                    Label {Layout.fillWidth:true;wrapMode:Text.Wrap;text:[modelData.name,modelData.series,modelData.title,modelData.priority,modelData.budget?modelData.budget+" TL":"",modelData.notes].join("  ·  ");textFormat:Text.PlainText}
+                    Button {text:"Listeden çıkar";onClicked:backend.run("forget",{id:modelData.variant_id})}
+                }
+            }
+            Label {visible:tools.page==="İstek Listesi" && !tools.dataSet.wishes.length;text:"Atlas içinden eksik kupürleri ekleyebilirsiniz."}
+        }
+    }
+}
