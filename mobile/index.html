@@ -380,6 +380,7 @@
       }
     }
     function position(v) {
+      const display = n => n.replace(/^[0-9]+/, digits => digits.replace(/\B(?=(\d{3})+(?!\d))/g, "."));
       const g = [...new Set(groups.get(v.series_id).map(x=>x.denomination))];
       return (
         g.indexOf(v.denomination) +
@@ -387,9 +388,9 @@
         ". sırada · " +
         g.length +
         " kupür · " +
-        g[0] +
+        display(g[0]) +
         " – " +
-        g.at(-1) +
+        display(g.at(-1)) +
         " " +
         v.currency
       );
@@ -411,7 +412,7 @@
           if (
             !group.some((x) =>
               match(
-                [x.country, x.series, x.title, x.currency, x.code, x.denomination].join(
+                [x.country, x.shared, x.series, x.title, x.currency, x.code, x.denomination].join(
                   " ",
                 ),
               ),

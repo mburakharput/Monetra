@@ -722,6 +722,10 @@ class Store:
               FROM series s JOIN country c ON c.id=s.country_id JOIN currency u ON u.id=s.currency_id
               ORDER BY c.name,s.start_year DESC,s.title""")
             ]
+        from .balkans import shared_users
+
+        for row in rows:
+            row["shared"] = " ".join(shared_users(row))
         return [
             r
             for r in rows
@@ -737,6 +741,7 @@ class Store:
                         "start_year",
                         "end_year",
                         "keywords",
+                        "shared",
                         "code",
                         "symbol",
                         "issuer",

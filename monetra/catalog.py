@@ -28,6 +28,9 @@ def seed(store):
     from .eurasia import install as install_eurasia
 
     install_eurasia(store)
+    from .balkans import install as install_balkans
+
+    install_balkans(store)
 
 
 def initial(store):

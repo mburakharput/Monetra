@@ -115,6 +115,9 @@ class Controller(QObject):
 
         all_items = self.store.items()
         all_series = self.store.series()
+        from .balkans import EURO_USERS, EURO_SOURCE
+
+        self._extra.update(euroUsers=EURO_USERS, euroSource=EURO_SOURCE)
         countries = Counter()
         units = Counter()
         for row in all_items:
@@ -174,7 +177,7 @@ class Controller(QObject):
             timeline=sorted(
                 all_series, key=lambda s: (s["country"], s["start_year"] or 0)
             ),
-            atlasCountries=sorted({s["country"] for s in all_series}),
+            atlasCountries=sorted({s["country"] for s in all_series}.union(EURO_USERS)),
         )
         self._series = self.store.series(self._search, self._kind)
         self._stats = self.store.stats()

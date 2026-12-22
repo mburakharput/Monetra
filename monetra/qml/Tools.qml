@@ -60,13 +60,14 @@ Pane {
             Label { text:tools.page; font.pixelSize:23; font.bold:true }
             RowLayout {
                 visible:tools.page==="Ülkeler"
-                Flag {code:tools.dataSet.timeline.find(s=>s.country===region.currentText)?.iso2 || (region.currentText==="Euro Bölgesi"?"EU":"")}
+                Flag {code:tools.dataSet.timeline.find(s=>s.country===region.currentText)?.iso2 || tools.dataSet.euroUsers?.[region.currentText] || (region.currentText==="Euro Bölgesi"?"EU":"")}
                 Label {text:region.currentText;font.pixelSize:19}
             }
             ComboBox { id:region; visible:tools.page==="Ülkeler"; model:tools.dataSet.atlasCountries;Layout.preferredWidth:300 }
+            Button { visible:tools.page==="Ülkeler" && ["Kosova","Karadağ"].includes(region.currentText); text:"Ortak euro banknotları · Avrupa Komisyonu ↗"; onClicked:Qt.openUrlExternally(tools.dataSet.euroSource) }
             Label {
                 visible: tools.page==="Ülkeler"
-                property var entries: visible ? tools.dataSet.catalog.filter(v=>v.country===region.currentText) : []
+                property var entries: visible ? tools.dataSet.catalog.filter(v=>v.country===region.currentText || (tools.dataSet.euroUsers?.[region.currentText] && v.country==="Euro Bölgesi" && v.kind==="banknote")) : []
                 text: entries.filter(v=>v.kind==="banknote").length+" banknot · "+entries.filter(v=>v.kind==="coin").length+" madeni para · "+entries.filter(v=>v.owned>0).length+" çeşit koleksiyonda"
             }
             Repeater {
@@ -79,7 +80,7 @@ Pane {
             }
             Label {visible:tools.page==="Ülkeler";text:"Para birimi dönemleri ve banknotların son geçerlilik günleri farklı olabilir."}
             Repeater {
-                model:tools.page==="Ülkeler"?tools.dataSet.timeline.filter(s=>s.country===region.currentText):[]
+                model:tools.page==="Ülkeler"?tools.dataSet.timeline.filter(s=>s.country===region.currentText || (tools.dataSet.euroUsers?.[region.currentText] && s.country==="Euro Bölgesi" && s.kind==="banknote")):[]
                 Button {text:(modelData.start_year||"—")+"    ·    "+modelData.currency+"    ·    "+modelData.title+"    ·    "+(modelData.issuer||"");onClicked:tools.openSeries(modelData.id)}
             }
             ColumnLayout {

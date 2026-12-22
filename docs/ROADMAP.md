@@ -59,3 +59,7 @@ ABD, Kanada ve Japonya için 101 banknot ve 19 madeni para kaydı eklendi. Kanad
 ## 0.9.0 · Avrasya
 
 13 grupta 81 banknot ve 7 madeni para eklendi. Eski manat mevcut AZM dönemine bağlıdır. 1993 ve 2001 tarihli 1000 manat ayrı tasarımlardır. 1961 Sovyet hazine kâğıtları ile banka emisyonları ayrı gruplardadır. 1997 Rusya grupları ilk ihraçla sınırlıdır. Türkmenistan için Banknote News, Sovyetler için 1961 tarihli Soviet Life arşivi kullanıldı. Tüm yıllar ve baskılar kapsanmaz.
+
+## 0.10.0 · Balkanlar ve çevresi
+
+Arnavutluk, Bosna-Hersek, Sırbistan, Kuzey Makedonya, Hırvatistan, Slovenya, Romanya, Moldova, Macaristan ve Yugoslavya için 83 banknot ve 5 madeni para eklendi. Yugoslavya'nın 1993 reform öncesi ve sonrası yüksek kupürleri ayrı tutulur. YUR ve YUO, Numista katalog kodlarıdır. Kosova ve Karadağ aramaları ortak euro banknotlarına yönelir. Bu kullanım Avrupa Komisyonunun euro bölgesi dışındaki kullanım açıklamasına dayanır. Seçkiler tüm baskıları kapsamaz.

@@ -19,11 +19,19 @@ def build(target):
             for row in store.variants(series["id"]):
                 row["series"] = series["title"]
                 row["series_url"] = series["source_url"]
+                row["shared"] = series["shared"]
                 atlas.append(
                     {
                         k: row[k]
                         for k in keys
-                        + ["facts", "detail_url", "series_url", "code", "description"]
+                        + [
+                            "facts",
+                            "detail_url",
+                            "series_url",
+                            "code",
+                            "description",
+                            "shared",
+                        ]
                     }
                 )
     template = Path(__file__).with_name("index.html").read_text(encoding="utf8")
