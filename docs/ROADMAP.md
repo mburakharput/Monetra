@@ -1,0 +1,27 @@
+# Monetra geliştirme planı
+
+Tasarım referansı: Monetra'nın onaylı koyu masaüstü eskizi. Açık tema da korunur; sahte örnek istatistikler gerçek veri olarak kullanılmaz.
+
+## İlk mimari
+- Python 3.12, PySide6, QML, SQLite.
+- Sorumluluklar: QML görünümü, QObject köprüsü, veri deposu, resim servisi.
+- İlk şema sürümü SQLite user_version ile denetlenir. Sonraki sürümler için ileri yönlü geçişler ve geri yükleme testi zorunlu. Daha sonraki ORM/Alembic geçişi mevcut kullanıcı verilerini korumalı.
+- Nominal değerler ve değerlemeler Decimal uyumlu metin olarak saklanır. Yerel kullanıcı verisi depo dışında.
+- Katalog kimliği ve fiziksel koleksiyon örneği ayrıdır. Bir serideki tek varyantın çok sayıda kopyası seri tamamlanma oranını artırmaz.
+
+## Sonraki aşamalar
+1. İlk arayüzün Windows ortamında gerçek görsel doğrulaması: 100/125/150% DPI, uzun metin, klavye erişilebilirliği, responsive QML ve orijinal simgenin ikon boyutları.
+2. Katalog sağlayıcıları: ülke/ihraç otoritesi/tarihsel sınırlar, para reformları, emisyon ve kupürler, varyantlar; merkez bankası önceliği; alan düzeyinde kaynaklar, lisanslı ön/arka yüz görselleri, veri kapsamı ve eşleşme doğrulaması. Atlas tüm ülkelerin tarihsel ve güncel banknot/madeni paralarını koleksiyondan bağımsız gösterir. Veri kapsamı dürüst belirtilir.
+3. Koleksiyon: fiziksel örnek/lot ayrımı, kondisyon, seri numarası, darphane, istek listesi, kapsamı belirtilmiş kupür ve varyant tamamlama; mevcut kayda katalog eşleşmesi ekleme.
+4. Telefon aktarımı: yerel ağda süreli tek kullanımlık token, QR, dokunmatik tarayıcı formu, fotoğraf boyut/içerik kontrolü, aktarım kuyruğu ve kullanıcı kontrolü.
+5. Akıllı tanıma: OpenCV ön işleme, OCR, ONNX Runtime ve katalog benzerliği; iki yüz uyumu, kalite denetimi, ilk N aday ve kullanıcı onayı. Model yoksa veya belirsizse manuel kayıt çalışır.
+6. Değer: adet başına alış ve tahmini değer, tarih/kaynak/kondisyon, geçmiş, kur kaynağı, eksik dönüşüm ve değerleme kapsamı. Katalog nominal değeri piyasa değeri sayılmaz.
+7. İstatistikler, PDF/CSV/XLSX dışa aktarma, güvenli ve doğrulanmış tam koleksiyon yedeği, atomik geri yükleme, günlükler, performans testleri.
+8. Windows paketleme: Qt/QML ve resim kaynakları dahil, kullanıcı verisi kurulum klasöründen ayrı. PackPilot ile imzalı yayın entegrasyonu gerektiğinde ayrıca eklenir.
+
+## Çalışma kuralları
+- GitHub Actions oluşturma veya çalıştırma; kullanıcı yerel testlerini manuel başlatır.
+- Kaynaklar doğrudan kullanıcı tarafından seçilen depoya yazılır.
+- Geliştirme sürümündeki boş modüller tamamlanmış gösterilmez.
+- Görsellerin kullanma izni incelenir; katalog görselleri kişisel fotoğraflardan ayrılır.
+- Gerçek kullanıcı verileri, kimlik bilgileri, tokenlar, kişisel fotoğraflar depoya gönderilmez.

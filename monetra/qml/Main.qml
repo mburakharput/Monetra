@@ -1,0 +1,567 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Dialogs
+
+ApplicationWindow {
+    id: root
+    width: 1536
+    height: 980
+    minimumWidth: 1100
+    minimumHeight: 720
+    visible: true
+    title: "Monetra | Dünya Paraları Atlası"
+    color: canvas
+    property color canvas: backend.dark ? "#10141f" : "#edf1f7"
+    property color sidebar: backend.dark ? "#151b29" : "#f7f9fc"
+    property color panel: backend.dark ? "#1a202e" : "#ffffff"
+    property color inner: backend.dark ? "#202737" : "#eef2f8"
+    property color stroke: backend.dark ? "#303849" : "#d5deeb"
+    property color ink: backend.dark ? "#f4f6fc" : "#182435"
+    property color muted: backend.dark ? "#a1aec3" : "#627187"
+    property color blue: "#2863cf"
+    property color green: backend.dark ? "#60cb96" : "#087c52"
+    property color gold: "#e6ad5c"
+    property string currentPage: "Genel Bakış"
+    property string kind: "all"
+    property var item: backend.selected
+    property var linked: backend.linkedSeries
+    property var series: backend.selectedSeries
+    property string notice: ""
+    property bool isCollection: ["Genel Bakış","Tüm Koleksiyon","Banknotlar","Madeni Paralar"].indexOf(currentPage)>=0
+    property bool isAtlas: currentPage === "Dünya Paraları Atlası" || currentPage === "Ülkeler"
+    palette.window: canvas
+    palette.windowText: ink
+    palette.base: panel
+    palette.text: ink
+    palette.button: inner
+    palette.buttonText: ink
+    palette.highlight: blue
+    palette.highlightedText: "#ffffff"
+
+    function applyFilters() {
+        const sorts = ["new","country","denomination","year"]
+        backend.filter(search.text,kind,sortBox.currentIndex < 0 ? "new" : sorts[sortBox.currentIndex])
+    }
+    function navigate(page) {
+        currentPage=page
+        kind=page==="Banknotlar"?"banknote":page==="Madeni Paralar"?"coin":"all"
+        search.text=""
+        detailTabs.currentIndex=0
+        applyFilters()
+    }
+    function displayValue() {
+        if (backend.stats.value === null || backend.stats.value === undefined) return "—"
+        return Number(backend.stats.value).toLocaleString(Qt.locale("tr_TR"),"f",2)+" TL"
+    }
+    function openEditor(record) {
+        editor.record=record || ({})
+        countryField.text=record.country || ""
+        currencyField.text=record.currency || ""
+        denominationField.text=record.denomination || ""
+        typeField.currentIndex=record.kind==="coin"?1:0
+        yearField.text=record.year ? String(record.year) : ""
+        quantityField.value=record.quantity || 1
+        conditionField.currentIndex=Math.max(0,conditionField.model.indexOf(record.condition || "Belirtilmedi"))
+        notesField.text=record.notes || ""
+        editor.front=""
+        editor.back=""
+        editor.open()
+    }
+    Connections {
+        target: backend
+        function onMessage(text) { root.notice=text; noticeTimer.restart() }
+    }
+    Timer { id: noticeTimer; interval: 8000; onTriggered: root.notice="" }
+
+    component BodyText: Label { color: root.ink; font.pixelSize: 14; elide: Text.ElideRight }
+    component MutedText: Label { color: root.muted; font.pixelSize: 12; wrapMode: Text.WordWrap }
+    component Heading: Label { color: root.ink; font.pixelSize: 18; font.bold: true; elide: Text.ElideRight }
+    component Card: Rectangle { color: root.panel; radius: 13; border.color: root.stroke; border.width: 1 }
+    component Action: Button {
+        id: action
+        property bool primary: false
+        font.pixelSize: 13
+        padding: 11
+        contentItem: Label {
+            text: action.text; color: action.primary?"#ffffff":root.ink
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            font: action.font; elide: Text.ElideRight
+        }
+        background: Rectangle {
+            radius: 8
+            color: action.primary ? (action.down?"#194aab":root.blue) : (action.down?root.stroke:root.inner)
+            border.color: action.hovered ? root.blue : "transparent"
+            opacity: action.enabled?1:0.45
+        }
+    }
+    component Stat: Card {
+        property string symbol
+        property string value
+        property string caption
+        property color accent: root.blue
+        Layout.fillWidth: true
+        Layout.preferredHeight: 86
+        RowLayout {
+            anchors.fill: parent; anchors.margins: 14; spacing: 12
+            Rectangle {
+                Layout.preferredWidth: 48; Layout.preferredHeight: 48; radius: 12
+                color: Qt.rgba(accent.r,accent.g,accent.b,0.15)
+                Label { anchors.centerIn: parent; text: symbol; font.pixelSize: 25; color: accent }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true; spacing: 4
+                Label { text: value; color: root.ink; font.pixelSize: 21; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
+                MutedText { text: caption; Layout.fillWidth: true }
+            }
+        }
+    }
+    component PhotoPanel: Rectangle {
+        id: face
+        property string caption
+        property string imageUrl
+        property string originalUrl
+        color: root.inner; radius: 8
+        border.color: root.stroke
+        Layout.fillWidth: true; Layout.fillHeight: true
+        Image {
+            anchors.fill: parent; anchors.margins: 8
+            source: face.imageUrl
+            fillMode: Image.PreserveAspectFit; asynchronous: true
+            visible: source.toString().length>0
+        }
+        Column {
+            anchors.centerIn: parent
+            visible: face.imageUrl.length===0
+            spacing: 6
+            Label { anchors.horizontalCenter: parent.horizontalCenter; text: "▧"; color: root.muted; font.pixelSize: 34 }
+            MutedText { text: face.caption+" yüklenmedi" }
+        }
+        Rectangle {
+            anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 8
+            radius: 5; color: root.panel; width: faceLabel.implicitWidth+16; height: 24
+            MutedText { id: faceLabel; anchors.centerIn: parent; text: face.caption }
+        }
+        TapHandler { enabled: face.imageUrl.length>0; onTapped: { enlarged.source=face.originalUrl || face.imageUrl; zoom.open() } }
+    }
+
+    RowLayout {
+        anchors.fill: parent; spacing: 0
+        Rectangle {
+            Layout.preferredWidth: 256; Layout.fillHeight: true; color: root.sidebar
+            ColumnLayout {
+                anchors.fill: parent; anchors.margins: 14; spacing: 9
+                RowLayout {
+                    Layout.fillWidth: true; Layout.preferredHeight: 70; spacing: 10
+                    Image {
+                        Layout.preferredWidth: 70; Layout.preferredHeight: 58
+                        source: "../assets/monetra-logo.png"; fillMode: Image.PreserveAspectFit
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 4
+                        Heading { text: "Monetra"; font.pixelSize: 23 }
+                        MutedText { text: "Dünya Paraları Atlası"; Layout.fillWidth: true }
+                    }
+                }
+                Rectangle { Layout.fillWidth: true; height: 1; color: root.stroke }
+                Repeater {
+                    model: [
+                        ["⌂","Genel Bakış"],["▤","Tüm Koleksiyon"],["▱","Banknotlar"],["◉","Madeni Paralar"],
+                        ["◎","Ülkeler"],["◈","Dünya Paraları Atlası"],["▧","Akıllı Tanıma"],
+                        ["↗","Değer Analizi"],["▥","İstatistikler"],["⚙","Yedekleme ve Ayarlar"]
+                    ]
+                    delegate: Button {
+                        id: nav
+                        required property var modelData
+                        Layout.fillWidth: true; Layout.preferredHeight: 48
+                        onClicked: root.navigate(modelData[1])
+                        background: Rectangle {
+                            radius: 10
+                            color: root.currentPage===nav.modelData[1]?root.blue:nav.hovered?root.inner:"transparent"
+                        }
+                        contentItem: RowLayout {
+                            spacing: 12
+                            Label { color: root.currentPage===nav.modelData[1]?"#ffffff":root.muted; text: nav.modelData[0]; font.pixelSize: 25; Layout.preferredWidth: 34; horizontalAlignment: Text.AlignHCenter }
+                            Label { color: root.currentPage===nav.modelData[1]?"#ffffff":root.ink; text: nav.modelData[1]; font.pixelSize: 14; Layout.fillWidth: true; elide: Text.ElideRight }
+                        }
+                    }
+                }
+                Item { Layout.fillHeight: true }
+                Rectangle { Layout.fillWidth: true; height: 1; color: root.stroke }
+                RowLayout {
+                    Layout.fillWidth: true
+                    BodyText { text: backend.dark?"Koyu tema":"Açık tema"; Layout.fillWidth: true }
+                    Switch { checked: backend.dark; onToggled: backend.setDark(checked) }
+                }
+                MutedText { text: "v0.1.0 · Geliştirme sürümü"; Layout.fillWidth: true }
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: 17; spacing: 13
+            RowLayout {
+                Layout.fillWidth: true; spacing: 11
+                TextField {
+                    id: search
+                    Layout.fillWidth: true; Layout.preferredHeight: 45
+                    placeholderText: root.isAtlas?"Atlas içinde ülke, birim veya seri ara...":"Para ara (ülke, birim, değer, yıl...)"
+                    color: root.ink; placeholderTextColor: root.muted; selectByMouse: true
+                    onTextChanged: debounce.restart()
+                    background: Rectangle { radius: 12; color: root.panel; border.color: search.activeFocus?root.blue:root.stroke }
+                }
+                Timer { id: debounce; interval: 180; onTriggered: root.applyFilters() }
+                ComboBox {
+                    id: sortBox
+                    Layout.preferredWidth: 158; model: ["Son eklenen","Ülke","Nominal değer","Basım yılı"]
+                    onActivated: root.applyFilters()
+                    visible: root.isCollection
+                }
+                Action { text: "＋ Para ekle"; primary: true; onClicked: root.openEditor({}) }
+            }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 10
+                Stat { symbol: "◎"; value: String(backend.stats.countries || 0); caption: "Ülke"; accent: "#6aa5ff" }
+                Stat { symbol: "▱"; value: String(backend.stats.banknotes || 0); caption: "Banknot"; accent: root.green }
+                Stat { symbol: "◉"; value: String(backend.stats.coins || 0); caption: "Madeni para"; accent: root.gold }
+                Stat { symbol: "★"; value: String(backend.stats.total || 0); caption: "Toplam parça"; accent: root.gold }
+                Stat { symbol: "◇"; value: root.displayValue(); caption: backend.stats.valued===backend.stats.total && backend.stats.total>0?"Tahmini değer":"TRY değerlemeleri · kısmi"; accent: root.green }
+            }
+            StackLayout {
+                Layout.fillWidth: true; Layout.fillHeight: true
+                currentIndex: root.isCollection?0:root.isAtlas?1:root.currentPage==="Değer Analizi"?2:root.currentPage==="İstatistikler"?3:4
+
+                // Collection and dashboard share the same approved layout.
+                ColumnLayout {
+                    spacing: 12
+                    RowLayout {
+                        Layout.fillWidth: true; Layout.fillHeight: true; spacing: 11
+                        Card {
+                            Layout.preferredWidth: Math.max(275,(root.width-256)*0.25); Layout.fillHeight: true
+                            ColumnLayout {
+                                anchors.fill: parent; anchors.margins: 12; spacing: 10
+                                Heading { text: "Koleksiyonunuz"; Layout.fillWidth: true }
+                                RowLayout {
+                                    Layout.fillWidth: true; spacing: 3
+                                    Action { text: "Tümü"; Layout.fillWidth: true; primary: root.kind==="all"; onClicked: {root.kind="all";root.applyFilters()} }
+                                    Action { text: "Banknot"; Layout.fillWidth: true; primary: root.kind==="banknote"; onClicked: {root.kind="banknote";root.applyFilters()} }
+                                    Action { text: "Madeni"; Layout.fillWidth: true; primary: root.kind==="coin"; onClicked: {root.kind="coin";root.applyFilters()} }
+                                }
+                                GridView {
+                                    id: grid
+                                    Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+                                    model: backend.items
+                                    cellWidth: width/2; cellHeight: 145
+                                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                                    delegate: Item {
+                                        id: tile
+                                        required property var modelData
+                                        width: grid.cellWidth; height: grid.cellHeight
+                                        Rectangle {
+                                            anchors.fill: parent; anchors.margins: 4; radius: 9
+                                            color: root.inner; border.width: root.item.id===tile.modelData.id?2:1
+                                            border.color: root.item.id===tile.modelData.id?root.blue:root.stroke
+                                            ColumnLayout {
+                                                anchors.fill: parent; anchors.margins: 8; spacing: 4
+                                                Image { Layout.fillWidth: true; Layout.fillHeight: true; source: tile.modelData.front_url; fillMode: Image.PreserveAspectFit; asynchronous: true; visible: tile.modelData.front_url!=="" }
+                                                Label { visible: tile.modelData.front_url===""; text: tile.modelData.kind==="coin"?"◉":"▱"; font.pixelSize: 40; color: root.muted; Layout.alignment: Qt.AlignHCenter; Layout.fillHeight: true; verticalAlignment: Text.AlignVCenter }
+                                                BodyText { text: tile.modelData.country; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter }
+                                                MutedText { text: tile.modelData.denomination+" "+tile.modelData.currency+" · "+tile.modelData.quantity+" adet"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter }
+                                            }
+                                            TapHandler { onTapped: { backend.select(tile.modelData.id); detailTabs.currentIndex=0 } }
+                                        }
+                                    }
+                                    Label { anchors.centerIn: parent; visible: grid.count===0; text: search.text?"Eşleşen kayıt yok.":"Henüz para eklenmedi."; color: root.muted; font.pixelSize: 14 }
+                                }
+                                Action { text: "＋ Fotoğraf / para ekle"; Layout.fillWidth: true; primary: true; onClicked: root.openEditor({}) }
+                            }
+                        }
+                        Card {
+                            Layout.fillWidth: true; Layout.fillHeight: true
+                            ColumnLayout {
+                                anchors.fill: parent; anchors.margins: 15; spacing: 12
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Heading { text: root.item.id ? root.item.country+" – "+root.item.currency : "Koleksiyon detayları"; Layout.fillWidth: true; font.pixelSize: 24 }
+                                    Action { text: "Düzenle"; visible: !!root.item.id; onClicked: root.openEditor(root.item) }
+                                    Action { text: "Sil"; visible: !!root.item.id; onClicked: deleteDialog.open() }
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 155; spacing: 12
+                                    PhotoPanel { caption: "Ön yüz"; imageUrl: root.item.front_url || ""; originalUrl: root.item.front_original || "" }
+                                    PhotoPanel { caption: "Arka yüz"; imageUrl: root.item.back_url || ""; originalUrl: root.item.back_original || "" }
+                                }
+                                TabBar {
+                                    id: detailTabs
+                                    Layout.fillWidth: true
+                                    TabButton { text: "Genel Bilgiler" }
+                                    TabButton { text: "Seri Bilgileri" }
+                                    TabButton { text: "Koleksiyon Durumu" }
+                                    TabButton { text: "Notlar" }
+                                }
+                                Rectangle {
+                                    color: root.inner; radius: 9; Layout.fillWidth: true; Layout.preferredHeight: 148
+                                    StackLayout {
+                                        anchors.fill: parent; anchors.margins: 12; currentIndex: detailTabs.currentIndex
+                                        RowLayout {
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                BodyText { text: "Para birimi: "+(root.item.currency || "—") }
+                                                BodyText { text: "Nominal değer: "+(root.item.denomination || "—") }
+                                                BodyText { text: "Tür: "+(root.item.kind_label || "—") }
+                                                BodyText { text: "Basım yılı: "+(root.item.year || "—") }
+                                            }
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                BodyText { text: "Emisyon: "+(root.linked.title || "Katalog eşleşmesi yok"); Layout.fillWidth: true }
+                                                BodyText { text: "Tedavül: "+(root.linked.selected_variant ? root.linked.selected_variant.status : "Doğrulanmadı"); Layout.fillWidth: true }
+                                                BodyText { text: "Kondisyon: "+(root.item.condition || "—") }
+                                            }
+                                        }
+                                        ColumnLayout {
+                                            Heading { text: root.linked.title || "Katalog serisi bağlanmadı" }
+                                            MutedText { text: root.linked.id ? "Katalog kaynağı: "+root.linked.source_url : "Atlas içindeki uygun katalog varyantından koleksiyon kaydı oluşturabilirsiniz."; Layout.fillWidth: true }
+                                        }
+                                        ColumnLayout {
+                                            BodyText { text: "Sahip olunan adet: "+(root.item.quantity || 0) }
+                                            MutedText { text: "Katalog eşleşmesi, aynı kupürün farklı tasarımlarını ayırt eder."; Layout.fillWidth: true }
+                                        }
+                                        ScrollView {
+                                            Layout.fillWidth: true; Layout.fillHeight: true
+                                            TextArea { readOnly: true; text: root.item.notes || "Not eklenmedi."; color: root.ink; wrapMode: TextEdit.Wrap }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 10
+                        Card {
+                            Layout.fillWidth: true; Layout.preferredHeight: 150
+                            ColumnLayout {
+                                anchors.fill: parent; anchors.margins: 12
+                                Heading { text: "Seri Tamamlama Durumu"; Layout.fillWidth: true }
+                                BodyText { text: root.linked.id?root.linked.country+" · "+root.linked.title:"Henüz katalog serisi bağlı değil"; Layout.fillWidth: true }
+                                ProgressBar {
+                                    Layout.fillWidth: true
+                                    value: root.linked.variants && root.linked.variants.length ? root.linked.variants.filter(v=>v.owned>0).length/root.linked.variants.length:0
+                                }
+                                MutedText { text: root.linked.variants ? root.linked.variants.filter(v=>v.owned>0).length+" / "+root.linked.variants.length+" kayıtlı varyant · "+(root.linked.coverage==="complete"?"tam katalog beyanı":"kısmi katalog"):"Atlas eşleşmesi bekleniyor."; Layout.fillWidth: true }
+                            }
+                        }
+                        Card {
+                            Layout.fillWidth: true; Layout.preferredHeight: 150
+                            ColumnLayout {
+                                anchors.fill: parent; anchors.margins: 12
+                                Heading { text: "Koleksiyon Değerleri"; Layout.fillWidth: true }
+                                MutedText { text: "Tahmini piyasa değeri (TRY)" }
+                                Label { text: root.displayValue(); color: root.ink; font.pixelSize: 25; font.bold: true }
+                                MutedText { text: (backend.stats.valued || 0)+" / "+(backend.stats.total || 0)+" parça değerli"; Layout.fillWidth: true }
+                            }
+                        }
+                        Card {
+                            Layout.fillWidth: true; Layout.preferredHeight: 150
+                            ColumnLayout {
+                                anchors.fill: parent; anchors.margins: 12
+                                Heading { text: "İstatistikler"; Layout.fillWidth: true }
+                                Rectangle {
+                                    Layout.fillWidth: true; height: 12; radius: 6; color: root.inner; clip: true
+                                    Rectangle { width: parent.width*(backend.stats.total?backend.stats.banknotes/backend.stats.total:0); height: parent.height; color: root.blue }
+                                    Rectangle { anchors.right: parent.right; width: parent.width*(backend.stats.total?backend.stats.coins/backend.stats.total:0); height: parent.height; color: root.gold }
+                                }
+                                BodyText { text: "Banknot: "+(backend.stats.banknotes || 0); color: root.ink }
+                                BodyText { text: "Madeni para: "+(backend.stats.coins || 0); color: root.ink }
+                            }
+                        }
+                    }
+                }
+
+                // Independent catalog; user inventory is never the denominator.
+                RowLayout {
+                    spacing: 12
+                    Card {
+                        Layout.preferredWidth: 320; Layout.fillHeight: true
+                        ColumnLayout {
+                            anchors.fill: parent; anchors.margins: 14; spacing: 9
+                            Heading { text: "Dünya Paraları Atlası"; Layout.fillWidth: true }
+                            MutedText { text: "Ülkeler ve geçmiş/güncel seriler"; Layout.fillWidth: true }
+                            RowLayout {
+                                Action { text: "Tümü"; primary: root.kind==="all"; onClicked: {root.kind="all";root.applyFilters()} }
+                                Action { text: "Banknot"; primary: root.kind==="banknote"; onClicked: {root.kind="banknote";root.applyFilters()} }
+                                Action { text: "Madeni"; primary: root.kind==="coin"; onClicked: {root.kind="coin";root.applyFilters()} }
+                            }
+                            ListView {
+                                id: seriesList
+                                Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 5
+                                model: backend.series
+                                delegate: Rectangle {
+                                    id: seriesTile
+                                    required property var modelData
+                                    width: seriesList.width; height: 78; radius: 8
+                                    color: root.series.id===modelData.id?root.blue:root.inner
+                                    ColumnLayout {
+                                        anchors.fill: parent; anchors.margins: 9
+                                        BodyText { text: seriesTile.modelData.country+" · "+seriesTile.modelData.currency; color: root.series.id===seriesTile.modelData.id?"white":root.ink; Layout.fillWidth: true }
+                                        MutedText { text: seriesTile.modelData.title+" · "+(seriesTile.modelData.start_year || "Yıl bilinmiyor"); color: root.series.id===seriesTile.modelData.id?"#e7edff":root.muted; Layout.fillWidth: true }
+                                    }
+                                    TapHandler { onTapped: backend.selectSeries(seriesTile.modelData.id) }
+                                }
+                                Label { anchors.centerIn: parent; visible: seriesList.count===0; text: "Katalog kaydı bulunmuyor."; color: root.muted }
+                            }
+                            Action { text: "Katalog JSON içe aktar"; primary: true; Layout.fillWidth: true; onClicked: catalogDialog.open() }
+                        }
+                    }
+                    Card {
+                        Layout.fillWidth: true; Layout.fillHeight: true
+                        ColumnLayout {
+                            anchors.fill: parent; anchors.margins: 16; spacing: 10
+                            Heading { text: root.series.id ? root.series.country+" — "+root.series.title:"Emisyon serileri"; font.pixelSize: 24; Layout.fillWidth: true }
+                            MutedText { text: root.series.id ? (root.series.description || "")+"\n"+(root.series.start_year || "?")+" – "+(root.series.end_year || "?")+" · "+(root.series.coverage==="complete"?"Tam katalog beyanı":"Kısmi katalog") : "Atlas verisi kişisel koleksiyondan bağımsızdır. Henüz doğrulanmış başlangıç veri paketi eklenmedi."; Layout.fillWidth: true }
+                            MutedText { text: root.series.source_url ? "Kaynak beyanı: "+root.series.source_url+" · "+root.series.checked_on : ""; Layout.fillWidth: true; visible: !!root.series.id }
+                            ListView {
+                                id: variantList
+                                Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 9
+                                model: backend.variants
+                                delegate: Rectangle {
+                                    id: variantTile
+                                    required property var modelData
+                                    width: variantList.width; height: 110; radius: 9; color: root.inner
+                                    RowLayout {
+                                        anchors.fill: parent; anchors.margins: 12
+                                        Rectangle {
+                                            Layout.preferredWidth: 100; Layout.fillHeight: true; radius: 8; color: root.panel
+                                            Label { anchors.centerIn: parent; color: root.gold; text: variantTile.modelData.denomination; font.pixelSize: 24; font.bold: true }
+                                        }
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            Heading { text: variantTile.modelData.title; Layout.fillWidth: true }
+                                            BodyText { text: variantTile.modelData.status+" · "+(variantTile.modelData.issue_date || "İhraç tarihi bilinmiyor"); Layout.fillWidth: true }
+                                            MutedText { text: (variantTile.modelData.owned>0?"Koleksiyonda "+variantTile.modelData.owned+" adet":"Koleksiyonda yok")+" · katalog görseli eklenmedi"; Layout.fillWidth: true }
+                                        }
+                                        Action {
+                                            text: "Koleksiyona ekle"; primary: true
+                                            onClicked: root.openEditor({variant_id:variantTile.modelData.id,country:variantTile.modelData.country,currency:variantTile.modelData.currency,denomination:variantTile.modelData.denomination,kind:variantTile.modelData.kind})
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Card {
+                    ColumnLayout {
+                        anchors.fill: parent; anchors.margins: 20; spacing: 12
+                        Heading { text: "Değer Analizi"; font.pixelSize: 24 }
+                        MutedText { text: "Değerlemeler parça başına ve kaynak belirterek kaydedilir. Şimdilik TRY dışındaki tutarlar toplamda birleştirilmez."; Layout.fillWidth: true }
+                        ComboBox { id: estimateItem; Layout.fillWidth: true; model: backend.items.map(i=>i.country+" · "+i.denomination+" "+i.currency); enabled: backend.items.length>0 }
+                        TextField { id: estimateAmount; Layout.fillWidth: true; placeholderText: "Parça başına tahmini tutar" }
+                        TextField { id: estimateCurrency; Layout.fillWidth: true; text: "TRY"; placeholderText: "Değerleme para birimi" }
+                        TextField { id: estimateSource; Layout.fillWidth: true; placeholderText: "Kaynak veya kişisel tahmin açıklaması" }
+                        Action { text: "Değerlemeyi kaydet"; primary: true; enabled: estimateItem.currentIndex>=0 && backend.items.length>0; onClicked: backend.addEstimate(backend.items[estimateItem.currentIndex].id,estimateAmount.text,estimateCurrency.text,estimateSource.text) }
+                        Heading { text: "TRY toplamı: "+root.displayValue() }
+                        MutedText { text: (backend.stats.valued || 0)+" / "+(backend.stats.total || 0)+" parça TRY cinsinden değerlendirildi." }
+                        Item { Layout.fillHeight: true }
+                    }
+                }
+                Card {
+                    ColumnLayout {
+                        anchors.fill: parent; anchors.margins: 20; spacing: 12
+                        Heading { text: "Koleksiyon istatistikleri"; font.pixelSize: 24 }
+                        BodyText { text: "Ülke: "+backend.stats.countries }
+                        BodyText { text: "Toplam fiziksel parça: "+backend.stats.total }
+                        BodyText { text: "Banknot: "+backend.stats.banknotes }
+                        ProgressBar { Layout.fillWidth: true; value: backend.stats.total?backend.stats.banknotes/backend.stats.total:0 }
+                        BodyText { text: "Madeni para: "+backend.stats.coins }
+                        ProgressBar { Layout.fillWidth: true; value: backend.stats.total?backend.stats.coins/backend.stats.total:0 }
+                        Item { Layout.fillHeight: true }
+                    }
+                }
+                Card {
+                    ColumnLayout {
+                        anchors.fill: parent; anchors.margins: 20; spacing: 14
+                        Heading { text: root.currentPage; font.pixelSize: 24 }
+                        MutedText {
+                            Layout.fillWidth: true
+                            text: root.currentPage==="Akıllı Tanıma"?"Otomatik OCR, görsel eşleştirme ve telefon aktarımı henüz uygulanmadı. Fotoğraflarınızı şimdilik elle kaydedebilirsiniz.":"Yedekleme ve geri yükleme sonraki geliştirme aşamasındadır. Kişisel veriler kullanıcı veri dizininde saklanır."
+                        }
+                        Action { text: root.currentPage==="Akıllı Tanıma"?"Manuel para ekle":"Temayı değiştir"; primary: true; onClicked: root.currentPage==="Akıllı Tanıma"?root.openEditor({}):backend.setDark(!backend.dark) }
+                        Item { Layout.fillHeight: true }
+                    }
+                }
+            }
+            Label { text: root.notice; color: root.ink; Layout.fillWidth: true; visible: root.notice.length>0; wrapMode: Text.WordWrap }
+        }
+    }
+
+    Dialog {
+        id: editor
+        property var record: ({})
+        property url front: ""
+        property url back: ""
+        anchors.centerIn: parent
+        width: Math.min(root.width-80,700); modal: true
+        title: record.id?"Para kaydını düzenle":"Yeni para kaydı"
+        closePolicy: Popup.CloseOnEscape
+        contentItem: ColumnLayout {
+            spacing: 9
+            RowLayout {
+                Layout.fillWidth: true
+                TextField { id: countryField; placeholderText: "Ülke"; Layout.fillWidth: true; readOnly: !!editor.record.variant_id }
+                TextField { id: currencyField; placeholderText: "Para birimi"; Layout.fillWidth: true; readOnly: !!editor.record.variant_id }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                TextField { id: denominationField; placeholderText: "Nominal değer"; Layout.fillWidth: true; readOnly: !!editor.record.variant_id }
+                ComboBox { id: typeField; model: ["Banknot","Madeni para"]; enabled: !editor.record.variant_id; Layout.fillWidth: true }
+                TextField { id: yearField; placeholderText: "Basım yılı (isteğe bağlı)"; Layout.fillWidth: true }
+            }
+            RowLayout {
+                BodyText { text: "Adet" }
+                SpinBox { id: quantityField; from: 1; to: 1000000; editable: true }
+                ComboBox { id: conditionField; model: ["Belirtilmedi","UNC","AU","XF","VF","F","G"]; Layout.fillWidth: true }
+            }
+            TextArea { id: notesField; placeholderText: "Kişisel notlar"; Layout.fillWidth: true; Layout.preferredHeight: 100; wrapMode: TextEdit.Wrap }
+            RowLayout {
+                Layout.fillWidth: true
+                Action { text: editor.front.toString()!==""?"Ön yüz seçildi":"Ön yüz seç"; Layout.fillWidth: true; onClicked: frontDialog.open() }
+                Action { text: editor.back.toString()!==""?"Arka yüz seçildi":"Arka yüz seç"; Layout.fillWidth: true; onClicked: backDialog.open() }
+            }
+            MutedText { text: "Fotoğraflar yerel arşive kopyalanır; PNG, JPEG ve WebP desteklenir. Katalog eşleşmesi zorunlu değildir."; Layout.fillWidth: true }
+            MutedText { text: root.notice; Layout.fillWidth: true; visible: root.notice.length>0 }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                Action { text: "Vazgeç"; onClicked: editor.close() }
+                Action {
+                    text: "Kaydet"; primary: true
+                    onClicked: {
+                        if (backend.save({id:editor.record.id || "",variant_id:editor.record.variant_id || "",
+                                     country:countryField.text,currency:currencyField.text,denomination:denominationField.text,
+                                     kind:typeField.currentIndex===1?"coin":"banknote",year:yearField.text,
+                                     quantity:quantityField.value,condition:conditionField.currentText,notes:notesField.text},
+                                     editor.front,editor.back)) {
+                            editor.close()
+                            root.navigate("Tüm Koleksiyon")
+                        }
+                    }
+                }
+            }
+        }
+    }
+    FileDialog { id: frontDialog; title: "Ön yüz fotoğrafı"; nameFilters: ["Fotoğraflar (*.jpg *.jpeg *.png *.webp)"]; onAccepted: editor.front=selectedFile }
+    FileDialog { id: backDialog; title: "Arka yüz fotoğrafı"; nameFilters: ["Fotoğraflar (*.jpg *.jpeg *.png *.webp)"]; onAccepted: editor.back=selectedFile }
+    FileDialog { id: catalogDialog; title: "Katalog veri paketi"; nameFilters: ["JSON (*.json)"]; onAccepted: backend.importCatalog(selectedFile) }
+    Dialog {
+        id: zoom
+        anchors.centerIn: parent; width: root.width*0.86; height: root.height*0.82; modal: true; title: "Para fotoğrafı"
+        standardButtons: Dialog.Close
+        contentItem: Image { id: enlarged; fillMode: Image.PreserveAspectFit; asynchronous: true }
+    }
+    Dialog {
+        id: deleteDialog
+        anchors.centerIn: parent; modal: true; title: "Para kaydını sil"
+        standardButtons: Dialog.Yes | Dialog.No
+        contentItem: BodyText { text: "Seçili kişisel koleksiyon kaydı silinsin mi?"; wrapMode: Text.WordWrap }
+        onAccepted: { if (root.item.id) backend.remove(root.item.id) }
+    }
+}
