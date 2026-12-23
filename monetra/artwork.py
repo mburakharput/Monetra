@@ -1,5 +1,8 @@
 """Offline reference pictures, never item photographs."""
 
+import json
+from zipfile import ZipFile, BadZipFile
+import logging
 import base64
 from functools import lru_cache
 from pathlib import Path
@@ -26,7 +29,49 @@ def pictures(year):
     )
 
 
+ROOT = Path(__file__).parent / "assets" / "catalog"
+PHOTOS = json.loads((ROOT / "photos.json").read_text(encoding="utf8"))
+REFERENCES = json.loads((ROOT / "references.json").read_text(encoding="utf8"))
+RIGHTS = {
+    "PD": ("Kamu malı", "https://creativecommons.org/publicdomain/mark/1.0/"),
+    "CC0": ("CC0", "https://creativecommons.org/publicdomain/zero/1.0/"),
+    "ECB": ("ECB · SPECIMEN", "https://www.ecb.europa.eu/euro/banknotes/images/html/index.en.html"),
+}
+for code in ("by-sa/4.0", "by-sa/3.0", "by/4.0"):
+    RIGHTS[code] = ("CC " + code.upper().replace("/", " "), f"https://creativecommons.org/licenses/{code}/")
+
+
+@lru_cache(maxsize=24)
+def packed(key):
+    result = {}
+    credits = []
+    with ZipFile(ROOT / (key + ".zip")) as archive:
+        for face, meta in zip(("front", "back"), PHOTOS[key], strict=True):
+            label, url = RIGHTS[meta["license"]]
+            ext = "jpg" if meta["license"] == "ECB" else "webp"
+            mime = "jpeg" if ext == "jpg" else ext
+            data = archive.read(face + "." + ext)
+            result[face] = f"data:image/{mime};base64," + base64.b64encode(data).decode("ascii")
+            result[face + "_source"] = meta["url"]
+            result[face + "_rights"] = url
+            credits.append(meta["credit"] + " · " + label)
+    result["credit"] = " / ".join(dict.fromkeys(credits))
+    result["license"] = "WebP önizleme" if ext == "webp" else "72 dpi"
+    result["license_url"] = result["front_rights"]
+    return result
+
+
 def attach(row):
-    year = PAIRS.get(row["id"])
-    if year and not (row["front"] or row["back"]):
-        row.update(pictures(year))
+    key = row["id"]
+    if row["front"] or row["back"]:
+        return
+    row["external"] = REFERENCES.get(key, [])
+    try:
+        if key in PAIRS:
+            row.update(pictures(PAIRS[key]))
+        elif key in PHOTOS:
+            row.update(packed(key))
+    except (OSError, BadZipFile, KeyError):
+        logging.exception("Katalog görseli okunamadı %s", key)
+        if key in PHOTOS:
+            row["external"] = [r["url"] for r in PHOTOS[key]]

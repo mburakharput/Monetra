@@ -370,7 +370,16 @@
       scrollTo(0, 0);
     }
     function gallery(parent,v) {
-      if (!v.art) return;
+      if (!v.art) {
+        if (!v.external?.length) return;
+        const links=node(parent,"section","","gallery");
+        node(links,"small",v.title+" · Dış kaynak ");
+        v.external.forEach((url,i)=>{
+          const a=node(links,"a",v.external.length===1?"Görsel ↗":i?" Arka yüz ↗":" Ön yüz ↗");
+          a.href=url;a.target="_blank";a.rel="noopener noreferrer";
+        });
+        return;
+      }
       const panel=node(parent,"section","","gallery");
       node(panel,"h3",v.title+" · Katalog");
       for (const face of ["front","back"]) {
@@ -385,6 +394,10 @@
       }
       node(panel,"small",v.art.credit+" · ");
       const license=node(panel,"a",v.art.license);
+      if(v.back_rights && v.back_rights!==v.art.license_url){
+        const other=node(panel,"a"," Arka yüz lisansı ↗");
+        other.href=v.back_rights;other.target="_blank";other.rel="noopener noreferrer";
+      }
       license.href=v.art.license_url;license.target="_blank";license.rel="noopener noreferrer";
     }
     function describe(parent,v) {
@@ -451,7 +464,7 @@
             "gold",
           );
           node(card, "h2", v.series);
-          for(const x of group) if(x.art && (!q || match(x.title) || !group.some(y=>match(y.title)))) gallery(card,x);
+          for(const x of group) if((x.art || x.external?.length) && (!q || match(x.title) || !group.some(y=>match(y.title)))) gallery(card,x);
           const tags = node(card, "div", "", "tags");
           let n = 0;
           const goals = new Set(), completed = new Set();

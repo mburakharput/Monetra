@@ -164,7 +164,7 @@ class WorldAtlas(TestCase):
         from io import BytesIO
 
         seed(self.store)
-        rows = [v for v in self.store.variants("world-az-old") if v["front"]]
+        rows = [v for v in self.store.variants("world-az-old") if v["front"] and v["denomination"]=="1000"]
         self.assertEqual(len(rows), 2)
         self.assertEqual(len({v[k] for v in rows for k in ("front", "back")}), 4)
         for v in rows:
@@ -176,3 +176,24 @@ class WorldAtlas(TestCase):
                     img.verify()
                 self.assertIn(v["id"][-4:], v[side + "_source"])
         self.assertEqual(self.store.items(), [])
+
+    def test_catalog_picture_coverage(self):
+        from monetra.artwork import PAIRS, PHOTOS, REFERENCES, packed
+        from PySide6.QtGui import QImage
+        import base64
+
+        seed(self.store)
+        ids = {v["id"] for v in self.store.index()}
+        local = set(PAIRS) | set(PHOTOS)
+        self.assertFalse(local.intersection(REFERENCES))
+        self.assertTrue((local | set(REFERENCES)) <= ids)
+        self.assertGreaterEqual(len(local), 163)
+        for key in PHOTOS:
+            pair = packed(key)
+            for side in ("front", "back"):
+                data = base64.b64decode(pair[side].split(",", 1)[1])
+                self.assertFalse(QImage.fromData(data).isNull(), (key, side))
+                self.assertTrue(pair[side + "_source"].startswith("https://"))
+        for key, urls in REFERENCES.items():
+            self.assertIn(len(urls), (1, 2))
+            self.assertTrue(all(url.startswith("https://") for url in urls), key)

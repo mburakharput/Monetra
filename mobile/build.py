@@ -20,6 +20,8 @@ def build(target):
                 row["series"] = series["title"]
                 row["series_url"] = series["source_url"]
                 row["shared"] = series["shared"]
+                row["external"] = row.get("external", [])
+                row["back_rights"] = row.get("back_rights", row.get("license_url"))
                 if row.get("license_url"):
                     row["art"] = {
                         k: row[k]
@@ -45,7 +47,7 @@ def build(target):
                             "series_url",
                             "code",
                             "description",
-                            "shared",
+                            "shared", "external", "back_rights",
                             "art",
                         ]
                     }

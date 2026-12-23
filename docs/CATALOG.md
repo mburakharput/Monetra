@@ -33,3 +33,36 @@ Azerbaycan 1000 AZM fotoğrafları Ilgar Rimazi, Wikimedia Commons, [CC BY-SA 4.
 - 2001 [ön](https://commons.wikimedia.org/wiki/File:1000_manat_2001,_Azerbaijan_(obverse).jpg) ve [arka](https://commons.wikimedia.org/wiki/File:1000_manat_2001,_Azerbaijan_(reverse).jpg)
 
 Katalog görselleri baskıya bağlıdır. Kişisel fotoğraf alanlarına veya telefon yedeğine kopyalanmaz.
+
+## 0.12.0 · Görsel kapsamı
+
+562 kaydın 163'ü için iki yüz çevrimdışı bulunur. 375 kayıtta dış kaynağa giden bağlantılar vardır. Bunlar tarayıcıda açılır ve kaynak zamanla değişebilir. Bazı sayfalarda iki yüz aynı dosyadadır. Genel kupür gruplarındaki görsel, örnek bir baskıyı temsil eder. Euro madeni paralarında Almanya ulusal yüzü örnek alınmıştır.
+
+Kaynak ve lisans bilgileri yüz bazında masaüstü ve telefon için aynı photos.json dosyasından gelir. Wikimedia Commons görselleri en fazla 1200 piksel WebP önizlemelerine dönüştürülmüştür. Her yüz kaynakta belirtilen lisansını korur. PD kamu malını, CC0 kamuya tahsisi ifade eder. ECB örnekleri [resmî 72 dpi SPECIMEN dosyalarıdır](https://www.ecb.europa.eu/euro/banknotes/images/html/index.en.html). Kaynak adresleri ve telif bilgileri monetra/assets/catalog altında bulunur.
+
+### Görsel bağlantısı eksik kayıtlar
+
+- Ermenistan · Dram · 30. yıl anma paraları · 10 AMD · 2023
+- Ermenistan · Dram · 30. yıl anma paraları · 20 AMD · 2023
+- Ermenistan · Dram · 30. yıl anma paraları · 50 AMD · 2023
+- Ermenistan · Dram · 30. yıl anma paraları · 100 AMD · 2023
+- Ermenistan · Dram · 30. yıl anma paraları · 200 AMD · 2023
+- Ermenistan · Dram · 30. yıl anma paraları · 500 AMD · 2023
+- Japonya · Yen · 1885–1943 · 1 JPY · 1943
+- Kanada · Kanada doları · Madeni paralar · 1 cent · CAD
+- Kanada · Kanada doları · Madeni paralar · 5 cent · CAD
+- Kanada · Kanada doları · Madeni paralar · 10 cent · CAD
+- Kanada · Kanada doları · Madeni paralar · 25 cent · CAD
+- Kanada · Kanada doları · Madeni paralar · 50 cent · CAD
+- Kanada · Kanada doları · Madeni paralar · 1 CAD
+- Kanada · Kanada doları · Madeni paralar · 2 CAD
+- Kuzey Makedonya · Denar · 2018 polimer · 10 MKD
+- Kuzey Makedonya · Denar · 2018 polimer · 50 MKD
+- Kırgızistan · IV. seri · 2016 yenilemesi · 1000 KGS · 2016
+- Kırgızistan · IV. seri · 2016 yenilemesi · 5000 KGS · 2016
+- Suriye · Yeni lira · İlk duyurulan kupürler · 5 SYP · 2026
+- Suriye · Yeni lira · İlk duyurulan kupürler · 10 SYP · 2026
+- Suriye · Yeni lira · İlk duyurulan kupürler · 25 SYP · 2026
+- Suriye · Yeni lira · İlk duyurulan kupürler · 50 SYP · 2026
+- Suriye · Yeni lira · İlk duyurulan kupürler · 100 SYP · 2026
+- Suriye · Yeni lira · İlk duyurulan kupürler · 500 SYP · 2026

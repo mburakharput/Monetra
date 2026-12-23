@@ -17,7 +17,7 @@ def main():
     app = QApplication(sys.argv)
     QCoreApplication.setOrganizationName("Monetra")
     QCoreApplication.setApplicationName("Monetra")
-    QCoreApplication.setApplicationVersion("0.11.0")
+    QCoreApplication.setApplicationVersion("0.12.0")
     root = Path(
         QStandardPaths.writableLocation(
             QStandardPaths.StandardLocation.AppLocalDataLocation

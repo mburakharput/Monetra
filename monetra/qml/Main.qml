@@ -206,7 +206,7 @@ ApplicationWindow {
                     BodyText { text: backend.dark?"Koyu tema":"Açık tema"; Layout.fillWidth: true }
                     Switch { checked: backend.dark; onToggled: backend.setDark(checked) }
                 }
-                MutedText { text: "v0.11.0 · Geliştirme sürümü"; Layout.fillWidth: true }
+                MutedText { text: "v0.12.0 · Geliştirme sürümü"; Layout.fillWidth: true }
             }
         }
 
@@ -516,7 +516,7 @@ ApplicationWindow {
                                             Layout.fillWidth: true
                                             Heading { text: variantTile.modelData.title; Layout.fillWidth: true }
                                             BodyText { text: variantTile.modelData.status+" · "+(variantTile.modelData.issue_date || "İhraç tarihi bilinmiyor"); Layout.fillWidth: true }
-                                            MutedText { text: (variantTile.modelData.owned>0?"Koleksiyonda "+variantTile.modelData.owned+" adet":"Koleksiyonda yok")+(variantTile.modelData.excluded?" · istisna":"")+(variantTile.modelData.front?"":" · ön yüz eksik"); Layout.fillWidth: true }
+                                            MutedText { text: (variantTile.modelData.owned>0?"Koleksiyonda "+variantTile.modelData.owned+" adet":"Koleksiyonda yok")+(variantTile.modelData.excluded?" · istisna":"")+(variantTile.modelData.front?" · iki yüz":variantTile.modelData.external?.length?" · dış kaynak":" · görsel eksik"); Layout.fillWidth: true }
                                         }
                                         Action {text:"Detay";onClicked:{variantInfo.entry=variantTile.modelData;variantInfo.open()}}
                                         Action {text:"İste";visible:!variantTile.modelData.owned;onClicked:{wish.entry=variantTile.modelData;wish.open()}}
@@ -798,9 +798,17 @@ ApplicationWindow {
                 }
             }
             RowLayout {
+                visible:!!variantInfo.entry.external?.length
+                Repeater {
+                    model:variantInfo.entry.external||[]
+                    Action {text:variantInfo.entry.external?.length===1?"Görsel ↗":index===0?"Ön yüz ↗":"Arka yüz ↗";onClicked:Qt.openUrlExternally(modelData)}
+                }
+            }
+            RowLayout {
                 visible:!!variantInfo.entry.license_url
                 Action {text:"Ön yüz ↗";onClicked:Qt.openUrlExternally(variantInfo.entry.front_source)}
                 Action {text:"Arka yüz ↗";onClicked:Qt.openUrlExternally(variantInfo.entry.back_source)}
+                Action {visible:!!variantInfo.entry.back_rights && variantInfo.entry.back_rights!==variantInfo.entry.license_url;text:"Arka lisans ↗";onClicked:Qt.openUrlExternally(variantInfo.entry.back_rights)}
                 Action {text:"Lisans ↗";onClicked:Qt.openUrlExternally(variantInfo.entry.license_url)}
             }
             MutedText {text:(variantInfo.entry.credit||"")+"  "+(variantInfo.entry.license||"");textFormat:Text.PlainText;Layout.fillWidth:true;visible:!!variantInfo.entry.credit}
