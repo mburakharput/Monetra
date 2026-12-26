@@ -57,3 +57,9 @@ Moldova 20 leyi ve Moğolistan 1, 5, 100, 500 ve 1.000 tögrög için iki yüzü
 Windows Atlas ayrıntılarında “Kendi fotoğraflarım” aynı katalog varyantına bağlı tek bir koleksiyon kaydını gösterir. İki yüzü bulunan kayıtlar önceliklidir. Görsele tıklayınca varsa orijinali açılır. Kişisel görseller Monetra Cep paketine aktarılmaz.
 
 1, 5, 10 ve 50 kapik ile 1 ve 2 ruble için [Bank of Russia](https://cbr.ru/eng/about/) kaynaklı 155–229 piksel önizlemeler eklenmiştir. Kaynak bağlantıları photos.json içinde yüz başına saklanır. Bu içerikler ticari kullanım dışındadır ve uygulamanın kod lisansına dahil değildir.
+
+### 0.16.0 · Büyütülmüş önizlemeler
+
+17 kaydın 30 yüzü için küçük kaynak dosyaları korunarak ayrı WebP kopyaları üretildi. Uzun kenarı 550 pikselin altındaki uygun görseller en fazla dört kat büyütülür. Banknotlarda hedef 1.200, madeni paralarda 800 pikseldir. ECB örnekleri değişmeden kalır. Lanczos ölçekleme ve hafif keskinleştirme yeni ayrıntı üretmez. Kaynak ve görüntüleme boyutları yüz bazında gösterilir. Kaynak dosyalarından yeniden üretmek için proje kökünde `python scripts/catalog_previews.py` çalıştırılır.
+
+Monetra Cep’te görsele dokunup 2× veya 4× seçin. Büyütülen görseli kaydırabilir, Sığdır ile başlangıç boyutuna dönebilirsiniz.

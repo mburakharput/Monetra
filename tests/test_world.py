@@ -209,3 +209,27 @@ class WorldAtlas(TestCase):
             attach(row)
             self.assertEqual(row["previewable"], previewable(urls))
             self.assertFalse(row["front"] or row["back"])
+
+    def test_enlarged_catalog_faces(self):
+        from monetra.artwork import PHOTOS, ROOT, packed
+        from zipfile import ZipFile
+        from PySide6.QtGui import QImage
+        import base64
+
+        count = 0
+        for key, pair in PHOTOS.items():
+            for side, meta in zip(("front", "back"), pair, strict=True):
+                if "enlargement" not in meta:
+                    continue
+                self.assertNotEqual(meta["license"], "ECB")
+                with ZipFile(ROOT / (key + ".zip")) as archive:
+                    src = QImage.fromData(archive.read(side + ".webp"))
+                data = packed(key)
+                dst = QImage.fromData(base64.b64decode(data[side].split(",", 1)[1]))
+                self.assertIn("Büyütülmüş", data["license"])
+                self.assertEqual(meta["enlargement"], [
+                    max(src.width(), src.height()), max(dst.width(), dst.height())])
+                self.assertGreater(dst.width(), src.width())
+                self.assertAlmostEqual(src.height()/src.width(), dst.height()/dst.width(), delta=.002)
+                count += 1
+        self.assertGreaterEqual(count, 30)

@@ -47,19 +47,27 @@ for code in ("by-sa/4.0", "by-sa/3.0", "by/4.0"):
 def packed(key):
     result = {}
     credits = []
+    sizes = []
     with ZipFile(ROOT / (key + ".zip")) as archive:
         for face, meta in zip(("front", "back"), PHOTOS[key], strict=True):
             label, url = RIGHTS[meta["license"]]
             ext = "jpg" if meta["license"] == "ECB" else "webp"
             mime = "jpeg" if ext == "jpg" else ext
             data = archive.read(face + "." + ext)
+            if ext == "webp" and meta.get("enlargement") and face + "-large.webp" in archive.namelist():
+                data = archive.read(face + "-large.webp")
+                before, after = meta["enlargement"]
+                side = "Ön" if face == "front" else "Arka"
+                sizes.append(f"{side} {before} → {after} px")
             result[face] = f"data:image/{mime};base64," + base64.b64encode(data).decode("ascii")
             result[face + "_source"] = meta["url"]
             result[face + "_rights"] = url
             credits.append(meta["credit"] + " · " + label)
     result["credit"] = " / ".join(dict.fromkeys(credits))
     result["license"] = "WebP önizleme" if ext == "webp" else "72 dpi"
-    if min(m.get("width") or 1000 for m in PHOTOS[key]) < 450:
+    if sizes:
+        result["license"] += " · Büyütülmüş · " + " / ".join(sizes)
+    elif min(m.get("width") or 1000 for m in PHOTOS[key]) < 450:
         result["license"] += " · Düşük çözünürlük"
     result["license_url"] = result["front_rights"]
     return result

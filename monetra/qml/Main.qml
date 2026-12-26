@@ -206,7 +206,7 @@ ApplicationWindow {
                     BodyText { text: backend.dark?"Koyu tema":"Açık tema"; Layout.fillWidth: true }
                     Switch { checked: backend.dark; onToggled: backend.setDark(checked) }
                 }
-                MutedText { text: "v0.15.0 · Geliştirme sürümü"; Layout.fillWidth: true }
+                MutedText { text: "v0.16.0 · Geliştirme sürümü"; Layout.fillWidth: true }
             }
         }
 

@@ -194,6 +194,8 @@
       background: #11192a;
       border-radius: 12px;
     }
+    #pan {overflow:auto;max-height:65vh;overscroll-behavior:contain}
+    #pan img {display:block;max-width:none}
     dialog img {
       width: 100%;
     }
@@ -302,7 +304,13 @@
     </form>
   </section>
   <dialog id="zoom">
-    <img alt="Büyük fotoğraf" id="large" /><button
+    <div id="pan"><img alt="Büyük fotoğraf" id="large" /></div>
+    <div class="row">
+      <button type="button" id="fit">Sığdır</button>
+      <button type="button" id="twice">2×</button>
+      <button type="button" id="four">4×</button>
+    </div>
+    <button
       class="wide"
       onclick="this.parentNode.close()"
     >
@@ -347,6 +355,22 @@
       $("msg").textContent = t;
       timer = setTimeout(() => ($("msg").textContent = ""), 6000);
     }
+    function scalePhoto(factor) {
+      const pan=$("pan"), img=$("large");
+      const x=(pan.scrollLeft+pan.clientWidth/2)/Math.max(1,pan.scrollWidth);
+      const y=(pan.scrollTop+pan.clientHeight/2)/Math.max(1,pan.scrollHeight);
+      img.style.width=(factor*100)+"%";
+      pan.scrollLeft=x*pan.scrollWidth-pan.clientWidth/2;
+      pan.scrollTop=y*pan.scrollHeight-pan.clientHeight/2;
+    }
+    $("fit").onclick=()=>scalePhoto(1);
+    $("twice").onclick=()=>scalePhoto(2);
+    $("four").onclick=()=>scalePhoto(4);
+    $("zoom").onclose=()=>{
+      $("large").style.width="100%";
+      $("large").removeAttribute("src");
+      $("pan").scrollTo(0,0);
+    };
     function node(parent, tag, text, cls = "") {
       const n = document.createElement(tag);
       n.className = cls;
