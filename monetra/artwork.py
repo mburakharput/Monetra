@@ -34,6 +34,7 @@ ROOT = Path(__file__).parent / "assets" / "catalog"
 PHOTOS = json.loads((ROOT / "photos.json").read_text(encoding="utf8"))
 REFERENCES = json.loads((ROOT / "references.json").read_text(encoding="utf8"))
 RIGHTS = {
+    "CBR": ("Kaynak gösterimi · Ticari kullanım dışı", "https://cbr.ru/eng/about/"),
     "PD": ("Kamu malı", "https://creativecommons.org/publicdomain/mark/1.0/"),
     "CC0": ("CC0", "https://creativecommons.org/publicdomain/zero/1.0/"),
     "ECB": ("ECB · SPECIMEN", "https://www.ecb.europa.eu/euro/banknotes/images/html/index.en.html"),

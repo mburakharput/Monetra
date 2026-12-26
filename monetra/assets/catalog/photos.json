@@ -1763,6 +1763,90 @@
    "width": 1189
   }
  ],
+ "world-ru-coins-0_01": [
+  {
+   "credit": "Bank of Russia",
+   "license": "CBR",
+   "url": "https://www.cbr.ru/StaticHtml/File/95492/97_1k_a.gif",
+   "width": 155
+  },
+  {
+   "credit": "Bank of Russia",
+   "license": "CBR",
+   "url": "https://www.cbr.ru/StaticHtml/File/95492/97_1k_R.gif",
+   "width": 155
+  }
+ ],
+ "world-ru-coins-0_05": [
+  {
+   "credit": "Bank of Russia",
+   "license": "CBR",
+   "url": "https://www.cbr.ru/StaticHtml/File/95523/97_5k_a.gif",
+   "width": 187
+  },
+  {
+   "credit": "Bank of Russia",
+   "license": "CBR",
+   "url": "https://www.cbr.ru/StaticHtml/File/95523/97_5k_R.gif",
+   "width": 187
+  }
+ ],
+ "world-ru-coins-0_10": [
+  {
+   "credit": "Bank of Russia",
+   "license": "CBR",
+   "url": "https://www.cbr.ru/StaticHtml/File/95537/97_10k_A.gif",
+   "width": 207
+  },
+  {
+   "credit": "Bank of Russia",
+   "license": "CBR",
+   "url": "https://www.cbr.ru/StaticHtml/File/95537/97_10k_R.gif",
+   "width": 207
+  }
+ ],
+ "world-ru-coins-0_50": [
+  {
+   "credit": "Bank of Russia",
+   "license": "CBR",
+   "url": "https://www.cbr.ru/StaticHtml/File/95691/97_50k_A.gif",
+   "width": 207
+  },
+  {
+   "credit": "Bank of Russia",
+   "license": "CBR",
+   "url": "https://www.cbr.ru/StaticHtml/File/95691/97_50k_R.gif",
+   "width": 207
+  }
+ ],
+ "world-ru-coins-1": [
+  {
+   "credit": "Bank of Russia",
+   "license": "CBR",
+   "url": "https://www.cbr.ru/StaticHtml/File/95692/97_1R_A.gif",
+   "width": 207
+  },
+  {
+   "credit": "Bank of Russia",
+   "license": "CBR",
+   "url": "https://www.cbr.ru/StaticHtml/File/95692/97_1R_R.gif",
+   "width": 207
+  }
+ ],
+ "world-ru-coins-2": [
+  {
+   "credit": "Bank of Russia",
+   "license": "CBR",
+   "url": "https://www.cbr.ru/StaticHtml/File/95693/97_2R_A.gif",
+   "width": 228
+  },
+  {
+   "credit": "Bank of Russia",
+   "license": "CBR",
+   "url": "https://www.cbr.ru/StaticHtml/File/95693/97_2R_R.gif",
+   "width": 229
+  }
+ ],
  "world-ru-coins-5": [
   {
    "credit": "Komarov Nickolay",

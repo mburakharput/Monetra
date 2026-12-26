@@ -144,6 +144,23 @@ class Workflow(unittest.TestCase):
         self.assertEqual(result["shape"], "banknote")
         self.assertEqual(self.db.items(), [])
 
+    def test_personal_atlas_pair(self):
+        from monetra.controller import Controller
+        ctrl = Controller(self.root)
+        ctrl.photo_root.mkdir(exist_ok=True)
+        for name in ("a.png", "b.png", "small.png"):
+            (ctrl.photo_root / name).write_bytes(self.p.read_bytes())
+        self.db.save_item(dict(self.item, front_path="a.png"))
+        self.db.save_item(dict(self.item, back_path="b.png", front_path="../note.png"))
+        self.assertEqual(len(ctrl.atlasPhotos("m-az-20")), 2)
+        self.db.save_item(dict(self.item, front_path="a.png", back_path="b.png",
+                               front_preview="small.png"))
+        pair = ctrl.atlasPhotos("m-az-20")
+        self.assertTrue(pair["front"].endswith("/small.png"))
+        self.assertTrue(pair["front_original"].endswith("/a.png"))
+        self.assertTrue(pair["back"].endswith("/b.png"))
+        self.assertEqual(ctrl.atlasPhotos("m-az-10"), {})
+
     def test_desktop(self):
         from PySide6.QtGui import QGuiApplication
         from PySide6.QtQuick import QQuickWindow  # noqa: F401

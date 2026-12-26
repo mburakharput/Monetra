@@ -206,7 +206,7 @@ ApplicationWindow {
                     BodyText { text: backend.dark?"Koyu tema":"Açık tema"; Layout.fillWidth: true }
                     Switch { checked: backend.dark; onToggled: backend.setDark(checked) }
                 }
-                MutedText { text: "v0.14.0 · Geliştirme sürümü"; Layout.fillWidth: true }
+                MutedText { text: "v0.15.0 · Geliştirme sürümü"; Layout.fillWidth: true }
             }
         }
 
@@ -783,14 +783,23 @@ ApplicationWindow {
     Dialog {
         id:variantInfo;property var entry:({});title:entry.title||"";width:550;modal:true;anchors.centerIn:parent
         property bool online: false
-        onClosed: online=false
+        property var personal: ({})
+        property bool own: false
+        property var faces: own ? personal : entry
+        onOpened: personal=backend.atlasPhotos(entry.id||"")
+        onClosed: {online=false;own=false;personal=({})}
         onEntryChanged: online=false
         standardButtons:Dialog.Close
         ColumnLayout {
             width:parent.width
             Heading {text:root.series.title||""}
             Action {
-                visible:!!variantInfo.entry.previewable
+                visible:!!variantInfo.personal.front || !!variantInfo.personal.back
+                text:variantInfo.own?"Kataloğa dön":"Kendi fotoğraflarım"
+                onClicked:{variantInfo.online=false;variantInfo.own=!variantInfo.own}
+            }
+            Action {
+                visible:!variantInfo.own && !!variantInfo.entry.previewable
                 text:variantInfo.online?"Görselleri gizle":"Çevrimiçi görüntüle"
                 onClicked:variantInfo.online=!variantInfo.online
             }
@@ -821,31 +830,31 @@ ApplicationWindow {
                 }
             }
             RowLayout {
-                visible:!!variantInfo.entry.front || !!variantInfo.entry.back
+                visible:!!variantInfo.faces.front || !!variantInfo.faces.back
                 Repeater {
                     model:["front","back"]
                     Image {
                         Layout.preferredWidth:245;Layout.preferredHeight:125
-                        source:variantInfo.entry[modelData]||"";fillMode:Image.PreserveAspectFit
-                        TapHandler {onTapped:{enlarged.source=variantInfo.entry[modelData]||"";zoom.open()}}
+                        asynchronous:true;source:variantInfo.faces[modelData]||"";fillMode:Image.PreserveAspectFit
+                        TapHandler {enabled:!!variantInfo.faces[modelData];onTapped:{enlarged.source=variantInfo.faces[modelData+"_original"]||variantInfo.faces[modelData]||"";zoom.open()}}
                     }
                 }
             }
             RowLayout {
-                visible:!!variantInfo.entry.external?.length
+                visible:!variantInfo.own && !!variantInfo.entry.external?.length
                 Repeater {
                     model:variantInfo.entry.external||[]
                     Action {text:variantInfo.entry.external?.length===1?(modelData.startsWith("https://en.numista.com/")?"Numista · örnek baskı ↗":"Görsel ↗"):index===0?"Ön yüz ↗":"Arka yüz ↗";onClicked:Qt.openUrlExternally(modelData)}
                 }
             }
             RowLayout {
-                visible:!!variantInfo.entry.license_url
+                visible:!variantInfo.own && !!variantInfo.entry.license_url
                 Action {text:"Ön yüz ↗";onClicked:Qt.openUrlExternally(variantInfo.entry.front_source)}
                 Action {text:"Arka yüz ↗";onClicked:Qt.openUrlExternally(variantInfo.entry.back_source)}
-                Action {visible:!!variantInfo.entry.back_rights && variantInfo.entry.back_rights!==variantInfo.entry.license_url;text:"Arka lisans ↗";onClicked:Qt.openUrlExternally(variantInfo.entry.back_rights)}
+                Action {visible:!variantInfo.own && !!variantInfo.entry.back_rights && variantInfo.entry.back_rights!==variantInfo.entry.license_url;text:"Arka lisans ↗";onClicked:Qt.openUrlExternally(variantInfo.entry.back_rights)}
                 Action {text:"Lisans ↗";onClicked:Qt.openUrlExternally(variantInfo.entry.license_url)}
             }
-            MutedText {text:(variantInfo.entry.credit||"")+"  "+(variantInfo.entry.license||"");textFormat:Text.PlainText;Layout.fillWidth:true;visible:!!variantInfo.entry.credit}
+            MutedText {text:(variantInfo.entry.credit||"")+"  "+(variantInfo.entry.license||"");textFormat:Text.PlainText;Layout.fillWidth:true;visible:!variantInfo.own && !!variantInfo.entry.credit}
             ScrollView {Layout.fillWidth:true;Layout.preferredHeight:108;visible:!!variantInfo.entry.facts
                 TextArea {text:variantInfo.entry.facts||"";readOnly:true;wrapMode:TextEdit.Wrap;textFormat:TextEdit.PlainText}
             }

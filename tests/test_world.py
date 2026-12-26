@@ -187,7 +187,7 @@ class WorldAtlas(TestCase):
         local = set(PAIRS) | set(PHOTOS)
         self.assertFalse(local.intersection(REFERENCES))
         self.assertTrue((local | set(REFERENCES)) <= ids)
-        self.assertGreaterEqual(len(local), 173)
+        self.assertGreaterEqual(len(local), 179)
         self.assertFalse(ids - local - set(REFERENCES) - {"world-sy-2026-5"})
         for key in PHOTOS:
             pair = packed(key)
@@ -201,7 +201,7 @@ class WorldAtlas(TestCase):
 
     def test_remote_preview_is_opt_in(self):
         from monetra.artwork import attach, REFERENCES, previewable
-        self.assertGreaterEqual(sum(map(previewable, REFERENCES.values())), 360)
+        self.assertGreaterEqual(sum(map(previewable, REFERENCES.values())), 354)
         for url in ["http://example.org/a.jpg", "file:///a.jpg", "https://example.org/page?x=.png"]:
             self.assertFalse(previewable([url]))
         for key, urls in REFERENCES.items():

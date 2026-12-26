@@ -267,6 +267,23 @@ class Controller(QObject):
         self._selected = ident
         self.changed.emit()
 
+    @Slot(str, result="QVariantMap")
+    def atlasPhotos(self, ident):
+        partial = {}
+        for candidate in self.store.photo_candidates(ident):
+            pair = {}
+            for side in ("front", "back"):
+                original = self._photo_url(candidate[side + "_path"])
+                preview = self._photo_url(candidate[side + "_preview"])
+                if original or preview:
+                    pair[side] = preview or original
+                    pair[side + "_original"] = original or preview
+            if pair.get("front") and pair.get("back"):
+                return pair
+            if not partial:
+                partial = pair
+        return partial
+
     def atlas_rows(self, ident):
         from datetime import date
         from .storage import legal_status

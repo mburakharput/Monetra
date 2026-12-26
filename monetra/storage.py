@@ -769,6 +769,15 @@ class Store:
         selected = next((v for v in variants if v["id"] == variant_id), {})
         return {**series, "variants": variants, "selected_variant": selected}
 
+    def photo_candidates(self, variant_id):
+        with self.connect() as db:
+            return [dict(row) for row in db.execute(
+                """SELECT front_path, back_path, front_preview, back_preview
+                   FROM item WHERE variant_id=? AND
+                   COALESCE(front_path, back_path, front_preview, back_preview) IS NOT NULL
+                   ORDER BY created_on DESC, rowid DESC""", (variant_id,)
+            )]
+
     def variants(self, series_id):
         from .artwork import attach
 
