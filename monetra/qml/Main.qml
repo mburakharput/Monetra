@@ -206,7 +206,7 @@ ApplicationWindow {
                     BodyText { text: backend.dark?"Koyu tema":"Açık tema"; Layout.fillWidth: true }
                     Switch { checked: backend.dark; onToggled: backend.setDark(checked) }
                 }
-                MutedText { text: "v0.12.0 · Geliştirme sürümü"; Layout.fillWidth: true }
+                MutedText { text: "v0.13.0 · Geliştirme sürümü"; Layout.fillWidth: true }
             }
         }
 
@@ -801,7 +801,7 @@ ApplicationWindow {
                 visible:!!variantInfo.entry.external?.length
                 Repeater {
                     model:variantInfo.entry.external||[]
-                    Action {text:variantInfo.entry.external?.length===1?"Görsel ↗":index===0?"Ön yüz ↗":"Arka yüz ↗";onClicked:Qt.openUrlExternally(modelData)}
+                    Action {text:variantInfo.entry.external?.length===1?(modelData.startsWith("https://en.numista.com/")?"Numista · örnek baskı ↗":"Görsel ↗"):index===0?"Ön yüz ↗":"Arka yüz ↗";onClicked:Qt.openUrlExternally(modelData)}
                 }
             }
             RowLayout {

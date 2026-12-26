@@ -726,6 +726,24 @@
   "https://www.bankofalbania.org/rc/img/Albania_5000_July_2019_front_600dpi_20342.jpg",
   "https://www.bankofalbania.org/rc/img/Albania_5000_July_2019_back_600dpi_20344.jpg"
  ],
+ "world-am-jubilee-10": [
+  "https://en.numista.com/389441"
+ ],
+ "world-am-jubilee-100": [
+  "https://en.numista.com/389449"
+ ],
+ "world-am-jubilee-20": [
+  "https://en.numista.com/389443"
+ ],
+ "world-am-jubilee-200": [
+  "https://en.numista.com/389454"
+ ],
+ "world-am-jubilee-50": [
+  "https://en.numista.com/389445"
+ ],
+ "world-am-jubilee-500": [
+  "https://en.numista.com/389455"
+ ],
  "world-ba-km-10": [
   "https://www.cbbh.ba/data/images/novac-novi/10_KM_lice_2019_FBiH.jpg",
   "https://www.cbbh.ba/data/images/novac-novi/10_KM_nalicje_2019_FBiH.jpg"
@@ -1002,6 +1020,27 @@
   "https://www.bankofcanada.ca/wp-content/uploads/2018/01/196440.png",
   "https://www.bankofcanada.ca/wp-content/uploads/2018/01/196441.png"
  ],
+ "world-ca-coins-0_01": [
+  "https://en.numista.com/377353"
+ ],
+ "world-ca-coins-0_05": [
+  "https://en.numista.com/3587"
+ ],
+ "world-ca-coins-0_10": [
+  "https://en.numista.com/377"
+ ],
+ "world-ca-coins-0_25": [
+  "https://en.numista.com/377368"
+ ],
+ "world-ca-coins-0_50": [
+  "https://en.numista.com/5809"
+ ],
+ "world-ca-coins-1": [
+  "https://en.numista.com/32604"
+ ],
+ "world-ca-coins-2": [
+  "https://en.numista.com/32192"
+ ],
  "world-ca-special-1": [
   "https://www.bankofcanadamuseum.ca/wp-content/uploads/2015/09/1967_1-dollar_recto_EN-1200x400.jpg",
   "https://www.bankofcanadamuseum.ca/wp-content/uploads/2015/09/1967_1-dollar_verso_EN-1200x400.jpg"
@@ -1017,10 +1056,6 @@
  "world-ca-special-25": [
   "https://www.bankofcanadamuseum.ca/wp-content/uploads/2014/07/1935_25-dollar_recto_EN.jpg",
   "https://www.bankofcanadamuseum.ca/wp-content/uploads/2014/07/1935_25-dollar_verso_EN.jpg"
- ],
- "world-ge-lari-50": [
-  "https://commons.wikimedia.org/wiki/File:50_lari._Georgia,_2016_a.png",
-  "https://commons.wikimedia.org/wiki/File:50_lari._Georgia,_2016_b.jpg"
  ],
  "world-gr-new-100": [
   "https://www.ecb.europa.eu/euro/exchange/gr/shared/img/gr100_v.jpg",
@@ -1170,6 +1205,9 @@
   "https://www.banknoteworld.it/images/IRAN/B_R/IRAN-149aF-2006%20copy.jpg",
   "https://www.banknoteworld.it/images/IRAN/B_R/IRAN-149aR-2006%20copy.jpg"
  ],
+ "world-jp-1885-1-1943": [
+  "https://en.numista.com/210318"
+ ],
  "world-jp-2000-2000-2000": [
   "https://www.boj.or.jp/en/note_tfjgs/note/valid/img/bn_2000f_d.jpg",
   "https://www.boj.or.jp/en/note_tfjgs/note/valid/img/bn_2000b_d.jpg"
@@ -1197,9 +1235,21 @@
  "world-jp-coins-500": [
   "https://www.boj.or.jp/en/note_tfjgs/note/valid/img/coin_500_bi.jpg"
  ],
+ "world-kg-4-1000-2016": [
+  "https://en.numista.com/204871"
+ ],
+ "world-kg-4-5000-2016": [
+  "https://en.numista.com/204886"
+ ],
  "world-md-leu-20": [
   "https://commons.wikimedia.org/wiki/File:MD_20_lei_av.jpg",
   "https://commons.wikimedia.org/wiki/File:MD_20_lei_rev.jpg"
+ ],
+ "world-mk-polymer-10": [
+  "https://en.numista.com/202024"
+ ],
+ "world-mk-polymer-50": [
+  "https://en.numista.com/203110"
  ],
  "world-mn-togrog-1": [
   "https://commons.wikimedia.org/wiki/File:%D0%9D%D1%8D%D0%B3_%D1%82%D3%A9%D0%B3%D1%80%D3%A9%D0%B3_%D0%BD%D2%AF%D2%AF%D1%80%D1%8D%D0%BD_%D1%82%D0%B0%D0%BB.JPG",
@@ -1316,6 +1366,21 @@
  "world-si-tolar-5000": [
   "https://www.ecb.europa.eu/euro/exchange/sl/shared/img/5000_front3.jpg",
   "https://www.ecb.europa.eu/euro/exchange/sl/shared/img/5000_back11.jpg"
+ ],
+ "world-sy-2026-10": [
+  "https://en.numista.com/553416"
+ ],
+ "world-sy-2026-100": [
+  "https://en.numista.com/548850"
+ ],
+ "world-sy-2026-25": [
+  "https://en.numista.com/548848"
+ ],
+ "world-sy-2026-50": [
+  "https://en.numista.com/548849"
+ ],
+ "world-sy-2026-500": [
+  "https://en.numista.com/548854"
  ],
  "world-tm-2009-1": [
   "https://www.banknote.news/files/turkmenistan_1_2009.00.00_fnews_.jpg",
@@ -1448,17 +1513,5 @@
  "world-us-security-50": [
   "https://www.uscurrency.gov/sites/default/files/styles/bill_version/public/denominations/50_1990-1997-front.jpg.jpg?itok=emQgy6QT",
   "https://www.uscurrency.gov/sites/default/files/styles/bill_version/public/denominations/50_1990-1997-back.jpg.jpg?itok=fCOqTqA0"
- ],
- "world-uz-2001-10000-2017": [
-  "https://commons.wikimedia.org/wiki/File:10000_soms_of_Uzbekistan_(2017)_obvers.jpg",
-  "https://commons.wikimedia.org/wiki/File:10000_soms_of_Uzbekistan_(2017)_reverse.jpg"
- ],
- "world-uz-2021-2000-2021": [
-  "https://commons.wikimedia.org/wiki/File:2000_SUM_AVERS.jpg",
-  "https://commons.wikimedia.org/wiki/File:2000_SUM_REVERS.jpg"
- ],
- "world-yu-october-50000000000": [
-  "https://commons.wikimedia.org/wiki/File:50-000-000-000-dinara-1993.jpg",
-  "https://commons.wikimedia.org/wiki/File:BanknoteYug.jpg"
  ]
 }

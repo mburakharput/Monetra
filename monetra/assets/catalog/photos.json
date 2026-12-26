@@ -643,6 +643,20 @@
    "width": 960
   }
  ],
+ "world-ge-lari-50": [
+  {
+   "credit": "National Bank of Georgia",
+   "license": "PD",
+   "url": "https://commons.wikimedia.org/wiki/File:50_lari._Georgia,_2016_a.png",
+   "width": 600
+  },
+  {
+   "credit": "National Bank of Georgia",
+   "license": "PD",
+   "url": "https://commons.wikimedia.org/wiki/File:50_lari._Georgia,_2016_b.jpg",
+   "width": 600
+  }
+ ],
  "world-hu-forint-500": [
   {
    "credit": "Bandibandita",
@@ -1945,6 +1959,20 @@
    "width": 6772
   }
  ],
+ "world-uz-2001-10000-2017": [
+  {
+   "credit": "Central Bank of the Republic of Uzbekistan",
+   "license": "PD",
+   "url": "https://commons.wikimedia.org/wiki/File:10000_soms_of_Uzbekistan_(2017)_obvers.jpg",
+   "width": 1707
+  },
+  {
+   "credit": "Central Bank of the Republic of Uzbekistan",
+   "license": "PD",
+   "url": "https://commons.wikimedia.org/wiki/File:10000_soms_of_Uzbekistan_(2017)_reverse.jpg",
+   "width": 1708
+  }
+ ],
  "world-uz-2001-100000-2019": [
   {
    "credit": "Русский:  Центральный банк Республики Узбекистан English:  The Central bank of the Republic of Uzbekistan Oʻzbekcha / ўзбекча:  Ўзбекистон Республикаси марказий банки",
@@ -2013,6 +2041,20 @@
    "license": "PD",
    "url": "https://commons.wikimedia.org/wiki/File:100_000_sum_new_rear.jpg",
    "width": 1312
+  }
+ ],
+ "world-uz-2021-2000-2021": [
+  {
+   "credit": "Central Bank of the Republic of Uzbekistan",
+   "license": "PD",
+   "url": "https://commons.wikimedia.org/wiki/File:2000_SUM_AVERS.jpg",
+   "width": 1648
+  },
+  {
+   "credit": "Central Bank of the Republic of Uzbekistan",
+   "license": "PD",
+   "url": "https://commons.wikimedia.org/wiki/File:2000_SUM_REVERS.jpg",
+   "width": 1656
   }
  ],
  "world-uz-2021-20000-2021": [
@@ -2111,6 +2153,20 @@
    "license": "by/4.0",
    "url": "https://commons.wikimedia.org/wiki/File:5_milijardi_zadnja.png",
    "width": 1896
+  }
+ ],
+ "world-yu-october-50000000000": [
+  {
+   "credit": "Narodna Banka Jugoslavije",
+   "license": "PD",
+   "url": "https://commons.wikimedia.org/wiki/File:50-000-000-000-dinara-1993.jpg",
+   "width": 574
+  },
+  {
+   "credit": "Narodna Banka Jugoslavije",
+   "license": "PD",
+   "url": "https://commons.wikimedia.org/wiki/File:BanknoteYug.jpg",
+   "width": 1938
   }
  ],
  "world-yu-october-500000000000": [

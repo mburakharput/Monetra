@@ -375,7 +375,7 @@
         const links=node(parent,"section","","gallery");
         node(links,"small",v.title+" · Dış kaynak ");
         v.external.forEach((url,i)=>{
-          const a=node(links,"a",v.external.length===1?"Görsel ↗":i?" Arka yüz ↗":" Ön yüz ↗");
+          const a=node(links,"a",v.external.length===1?(url.startsWith("https://en.numista.com/")?"Numista · örnek baskı ↗":"Görsel ↗"):i?" Arka yüz ↗":" Ön yüz ↗");
           a.href=url;a.target="_blank";a.rel="noopener noreferrer";
         });
         return;

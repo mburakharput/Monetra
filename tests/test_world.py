@@ -187,7 +187,8 @@ class WorldAtlas(TestCase):
         local = set(PAIRS) | set(PHOTOS)
         self.assertFalse(local.intersection(REFERENCES))
         self.assertTrue((local | set(REFERENCES)) <= ids)
-        self.assertGreaterEqual(len(local), 163)
+        self.assertGreaterEqual(len(local), 167)
+        self.assertFalse(ids - local - set(REFERENCES) - {"world-sy-2026-5"})
         for key in PHOTOS:
             pair = packed(key)
             for side in ("front", "back"):
