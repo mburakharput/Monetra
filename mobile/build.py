@@ -4,6 +4,7 @@ import base64
 import json
 from pathlib import Path
 import sys
+from urllib.parse import urlsplit
 from tempfile import TemporaryDirectory
 from monetra.catalog import seed
 from monetra.storage import Store
@@ -20,6 +21,7 @@ def build(target):
                 row["series"] = series["title"]
                 row["series_url"] = series["source_url"]
                 row["shared"] = series["shared"]
+                row["previewable"] = row.get("previewable", False)
                 row["external"] = row.get("external", [])
                 row["back_rights"] = row.get("back_rights", row.get("license_url"))
                 if row.get("license_url"):
@@ -47,12 +49,15 @@ def build(target):
                             "series_url",
                             "code",
                             "description",
-                            "shared", "external", "back_rights",
+                            "shared", "previewable", "external", "back_rights",
                             "art",
                         ]
                     }
                 )
     template = Path(__file__).with_name("index.html").read_text(encoding="utf8")
+    origins = sorted({"https://" + urlsplit(url).hostname for v in atlas
+                      if v["previewable"] for url in v["external"]})
+    template = template.replace("@IMAGE_HOSTS@", " ".join(origins))
     symbol = Path("monetra/assets/monetra-96.png").read_bytes()
     html = template.replace("@LOGO@", base64.b64encode(symbol).decode()).replace(
         "MONETRA_ATLAS_DATA",

@@ -6,7 +6,7 @@
   />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'"
+    content="default-src 'none'; img-src data: blob: @IMAGE_HOSTS@; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'"
   />
   <title>Monetra Cep</title>
   <style>
@@ -123,6 +123,7 @@
     .gallery {margin:12px 0 18px;font-size:13px;color:#b6c5dd}
     .gallery h3 {margin:0 0 10px;color:#ffcd7c;font-size:16px}
     .gallery button {display:block;width:100%;padding:0;margin:6px 0 12px;border:0;background:none;cursor:zoom-in}
+    .gallery .preview {color:#98cbff;padding:9px;background:#192e47;border-radius:8px;cursor:pointer}
     .gallery img {display:block;width:100%;height:auto;border-radius:5px}
     select {line-height:normal;min-height:44px}
     .card {
@@ -374,6 +375,30 @@
         if (!v.external?.length) return;
         const links=node(parent,"section","","gallery");
         node(links,"small",v.title+" · Dış kaynak ");
+        if(v.previewable) {
+          const show=node(links,"button","Çevrimiçi görüntüle","preview");
+          const photos=node(links,"div");
+          show.onclick=()=>{
+            if(photos.childElementCount) {
+              photos.replaceChildren();
+              show.textContent="Çevrimiçi görüntüle";
+              return;
+            }
+            show.textContent="Görselleri gizle";
+            v.external.forEach((url,i)=>{
+              const label=v.external.length===1?"Görsel":i?"Arka yüz":"Ön yüz";
+              const status=node(photos,"small",label+" yükleniyor…");
+              const button=node(photos,"button");
+              const img=node(button,"img");
+              img.alt=label+" · Büyüt";
+              img.referrerPolicy="no-referrer";
+              img.onload=()=>{status.textContent=label};
+              img.onerror=()=>{button.remove();status.textContent=label+" yüklenemedi. Kaynak bağlantısını deneyin. "};
+              button.onclick=()=>{$("large").referrerPolicy="no-referrer";$("large").src=url;$("zoom").showModal()};
+              img.src=url;
+            });
+          };
+        }
         v.external.forEach((url,i)=>{
           const a=node(links,"a",v.external.length===1?(url.startsWith("https://en.numista.com/")?"Numista · örnek baskı ↗":"Görsel ↗"):i?" Arka yüz ↗":" Ön yüz ↗");
           a.href=url;a.target="_blank";a.rel="noopener noreferrer";

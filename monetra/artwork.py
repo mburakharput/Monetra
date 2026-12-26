@@ -1,6 +1,7 @@
 """Offline reference pictures, never item photographs."""
 
 import json
+from urllib.parse import urlsplit
 from zipfile import ZipFile, BadZipFile
 import logging
 import base64
@@ -57,8 +58,19 @@ def packed(key):
             credits.append(meta["credit"] + " · " + label)
     result["credit"] = " / ".join(dict.fromkeys(credits))
     result["license"] = "WebP önizleme" if ext == "webp" else "72 dpi"
+    if min(m.get("width") or 1000 for m in PHOTOS[key]) < 450:
+        result["license"] += " · Düşük çözünürlük"
     result["license_url"] = result["front_rights"]
     return result
+
+
+def previewable(urls):
+    """Only direct HTTPS image files from bundled references."""
+    return bool(urls) and all(
+        u.scheme == "https" and u.hostname and u.hostname != "commons.wikimedia.org" and not u.username
+        and u.path.lower().endswith((".jpg", ".jpeg", ".png", ".gif"))
+        for u in map(urlsplit, urls)
+    )
 
 
 def attach(row):
@@ -66,6 +78,7 @@ def attach(row):
     if row["front"] or row["back"]:
         return
     row["external"] = REFERENCES.get(key, [])
+    row["previewable"] = previewable(row["external"])
     try:
         if key in PAIRS:
             row.update(pictures(PAIRS[key]))

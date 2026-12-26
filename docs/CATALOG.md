@@ -34,9 +34,9 @@ Azerbaycan 1000 AZM fotoğrafları Ilgar Rimazi, Wikimedia Commons, [CC BY-SA 4.
 
 Katalog görselleri baskıya bağlıdır. Kişisel fotoğraf alanlarına veya telefon yedeğine kopyalanmaz.
 
-## 0.13.0 · Görsel kapsamı
+## 0.14.0 · Görsel kapsamı
 
-562 kaydın 167’si için iki yüz çevrimdışı bulunur. 394 kayıtta dış kaynağa giden bağlantılar vardır. Bunlar tarayıcıda açılır ve kaynak zamanla değişebilir. Bazı sayfalarda iki yüz aynı dosyadadır. Genel kupür gruplarındaki görsel, örnek bir baskıyı temsil eder. Euro madeni paralarında Almanya ulusal yüzü örnek alınmıştır.
+562 kaydın 173’ü için iki yüz çevrimdışı bulunur. 388 kayıtta dış kaynağa giden bağlantılar vardır. Bunlar tarayıcıda açılır ve kaynak zamanla değişebilir. Bazı sayfalarda iki yüz aynı dosyadadır. Genel kupür gruplarındaki görsel, örnek bir baskıyı temsil eder. Euro madeni paralarında Almanya ulusal yüzü örnek alınmıştır.
 
 Kaynak ve lisans bilgileri yüz bazında masaüstü ve telefon için aynı photos.json dosyasından gelir. Wikimedia Commons görselleri en fazla 1200 piksel WebP önizlemelerine dönüştürülmüştür. Her yüz kaynakta belirtilen lisansını korur. PD kamu malını, CC0 kamuya tahsisi ifade eder. ECB örnekleri [resmî 72 dpi SPECIMEN dosyalarıdır](https://www.ecb.europa.eu/euro/banknotes/images/html/index.en.html). Kaynak adresleri ve telif bilgileri monetra/assets/catalog altında bulunur.
 
@@ -45,3 +45,9 @@ Kaynak ve lisans bilgileri yüz bazında masaüstü ve telefon için aynı photo
 ### Görsel bağlantısı eksik kayıtlar
 
 - Suriye · 5 SYP · 2026
+
+### Çevrimiçi görüntüleme
+
+Windows’ta Atlas ayrıntılarında ve Monetra Cep’te “Çevrimiçi görüntüle” seçeneği yalnızca seçilen kayıt için kaynak siteye bağlanır. 322 kayıtta iki ayrı görsel, 38 kayıtta tek dosya bağlantısı vardır. Uzak sunucular görüntülemeyi engelleyebilir. Bu durumda kaynak bağlantısını kullanın. Diğer 28 kaynak yalnızca tarayıcıda açılır.
+
+Moldova 20 leyi ve Moğolistan 1, 5, 100, 500 ve 1.000 tögrög için iki yüzün küçük kaynak görselleri kayıpsız WebP olarak saklanır. Önizlemeler 337–442 piksel genişliğindedir.

@@ -206,7 +206,7 @@ ApplicationWindow {
                     BodyText { text: backend.dark?"Koyu tema":"Açık tema"; Layout.fillWidth: true }
                     Switch { checked: backend.dark; onToggled: backend.setDark(checked) }
                 }
-                MutedText { text: "v0.13.0 · Geliştirme sürümü"; Layout.fillWidth: true }
+                MutedText { text: "v0.14.0 · Geliştirme sürümü"; Layout.fillWidth: true }
             }
         }
 
@@ -782,10 +782,44 @@ ApplicationWindow {
     }
     Dialog {
         id:variantInfo;property var entry:({});title:entry.title||"";width:550;modal:true;anchors.centerIn:parent
+        property bool online: false
+        onClosed: online=false
+        onEntryChanged: online=false
         standardButtons:Dialog.Close
         ColumnLayout {
             width:parent.width
             Heading {text:root.series.title||""}
+            Action {
+                visible:!!variantInfo.entry.previewable
+                text:variantInfo.online?"Görselleri gizle":"Çevrimiçi görüntüle"
+                onClicked:variantInfo.online=!variantInfo.online
+            }
+            RowLayout {
+                visible:variantInfo.online
+                Repeater {
+                    model:variantInfo.online ? variantInfo.entry.external : []
+                    Item {
+                        Layout.preferredWidth:variantInfo.entry.external.length===1?490:245
+                        Layout.preferredHeight:125
+                        Image {
+                            id:remoteImage
+                            anchors.fill:parent
+                            source:modelData
+                            asynchronous:true
+                            fillMode:Image.PreserveAspectFit
+                            TapHandler {
+                                enabled:remoteImage.status===Image.Ready
+                                onTapped:{enlarged.source=remoteImage.source;zoom.open()}
+                            }
+                        }
+                        MutedText {
+                            anchors.centerIn:parent
+                            visible:remoteImage.status!==Image.Ready
+                            text:remoteImage.status===Image.Error?"Görsel yüklenemedi":"Yükleniyor…"
+                        }
+                    }
+                }
+            }
             RowLayout {
                 visible:!!variantInfo.entry.front || !!variantInfo.entry.back
                 Repeater {
