@@ -107,13 +107,17 @@ class Controller(QObject):
             phone_allowed=self.store.get_setting("phone_allowed", "1") == "1",
             periods=self.store.periods(),
         )
-        self._items = [
-            self.present(r)
-            for r in self.store.items(self._search, self._kind, self._sort)
-        ]
         from collections import Counter
 
         all_items = self.store.items()
+        if not self._search and self._kind == "all" and self._sort == "new":
+            filtered_items = [self.present(r) for r in all_items]
+        else:
+            filtered_items = [
+                self.present(r)
+                for r in self.store.items(self._search, self._kind, self._sort)
+            ]
+        self._items = filtered_items
         all_series = self.store.series()
         from .balkans import EURO_USERS, EURO_SOURCE
 
@@ -259,6 +263,8 @@ class Controller(QObject):
     def filter(self, search, kind, sort):
         if self._extra["busy"]:
             return
+        if search == self._search and kind == self._kind and sort == self._sort:
+            return
         self._search, self._kind, self._sort = search, kind, sort
         self.refresh()
 
@@ -365,6 +371,70 @@ class Controller(QObject):
             "id": self.store.save_item(data),
             "message": "Koleksiyon kaydı kaydedildi.",
         }
+
+    @Slot(str, str, int)
+    def rotatePhoto(self, ident, face, degrees):
+        """Non-destructively rotate a stored front/back photo into a new archive copy."""
+        from .images import transform_photo
+
+        if face not in ("front", "back"):
+            self.message.emit("Geçersiz fotoğraf yüzü.")
+            return
+        try:
+            record = next((r for r in self.store.items() if r["id"] == ident), None)
+            if not record:
+                raise ValueError("Kayıt bulunamadı.")
+            rel = record.get(face + "_path")
+            if not rel:
+                raise ValueError("Döndürülecek fotoğraf bulunamadı.")
+            source = (self.photo_root / rel).resolve()
+            if not source.is_relative_to(self.photo_root.resolve()) or not source.is_file():
+                raise ValueError("Fotoğraf dosyasına ulaşılamıyor.")
+            new_orig, new_prev = transform_photo(source, self.photo_root, rotate=int(degrees) % 360)
+            record[face + "_path"] = new_orig
+            record[face + "_preview"] = new_prev
+            self.store.save_item(record)
+            self.refresh()
+            self.message.emit("Fotoğraf döndürüldü. Özgün kopya arşivde korundu.")
+        except Exception as exc:
+            self.message.emit("Fotoğraf döndürülemedi: " + str(exc))
+
+    @Slot(str, str, int, int, int, int)
+    def cropPhoto(self, ident, face, left_pct, top_pct, right_pct, bottom_pct):
+        """Non-destructively crop a stored front/back photo by percentage box (0–100)."""
+        from PIL import Image, ImageOps
+        from .images import transform_photo
+
+        if face not in ("front", "back"):
+            self.message.emit("Geçersiz fotoğraf yüzü.")
+            return
+        try:
+            record = next((r for r in self.store.items() if r["id"] == ident), None)
+            if not record:
+                raise ValueError("Kayıt bulunamadı.")
+            rel = record.get(face + "_path")
+            if not rel:
+                raise ValueError("Kırpılacak fotoğraf bulunamadı.")
+            source = (self.photo_root / rel).resolve()
+            if not source.is_relative_to(self.photo_root.resolve()) or not source.is_file():
+                raise ValueError("Fotoğraf dosyasına ulaşılamıyor.")
+            with Image.open(source) as im:
+                norm = ImageOps.exif_transpose(im)
+                w, h = norm.width, norm.height
+            box = (
+                max(0, int(w * left_pct / 100)),
+                max(0, int(h * top_pct / 100)),
+                min(w, int(w * right_pct / 100)),
+                min(h, int(h * bottom_pct / 100)),
+            )
+            new_orig, new_prev = transform_photo(source, self.photo_root, crop_box=box)
+            record[face + "_path"] = new_orig
+            record[face + "_preview"] = new_prev
+            self.store.save_item(record)
+            self.refresh()
+            self.message.emit("Fotoğraf kırpıldı. Özgün kopya arşivde korundu.")
+        except Exception as exc:
+            self.message.emit("Fotoğraf kırpılamadı: " + str(exc))
 
     @Slot(str)
     def remove(self, ident):
@@ -562,6 +632,31 @@ class Controller(QObject):
                                 raise ValueError("Ön yüz seçin.")
                             result = analyze(paths, self.store, self.photo_root)
                         self.done.emit((op, result, ""))
+                    except PermissionError:
+                        import logging
+
+                        logging.getLogger("monetra").warning(
+                            "İşlem başarısız %s (PermissionError)", op
+                        )
+                        self.done.emit(
+                            (
+                                op,
+                                {},
+                                "Erişim engellendi. Seçilen klasör ve dosya izinlerini kontrol edin.",
+                            )
+                        )
+                    except OSError as exc:
+                        import errno, logging
+
+                        logging.getLogger("monetra").warning(
+                            "İşlem başarısız %s (%s)", op, type(exc).__name__
+                        )
+                        msg = (
+                            "Disk alanı yetersiz. Yer açıp tekrar deneyin."
+                            if exc.errno == errno.ENOSPC
+                            else str(exc)
+                        )
+                        self.done.emit((op, {}, msg))
                     except Exception as exc:
                         import logging
 

@@ -20,7 +20,11 @@ def active(home):
 
 
 def relocate(home, store, parent):
-    parent = Path(parent).resolve(strict=True)
+    parent = Path(parent).resolve()
+    if not parent.exists() or not parent.is_dir():
+        raise ValueError(
+            "Geçerli profil dışında, MonetraData içermeyen bir klasör seçin."
+        )
     dest = parent / "MonetraData"
     if (
         not parent.is_dir()

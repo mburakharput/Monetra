@@ -38,12 +38,14 @@ RIGHTS = {
     "PD": ("Kamu malı", "https://creativecommons.org/publicdomain/mark/1.0/"),
     "CC0": ("CC0", "https://creativecommons.org/publicdomain/zero/1.0/"),
     "ECB": ("ECB · SPECIMEN", "https://www.ecb.europa.eu/euro/banknotes/images/html/index.en.html"),
+    "BOE": ("Bank of England · SPECIMEN", "https://www.bankofengland.co.uk/banknotes"),
+    "BOJ": ("Bank of Japan", "https://www.boj.or.jp/en/note_tfjgs/note/"),
 }
 for code in ("by-sa/4.0", "by-sa/3.0", "by/4.0"):
     RIGHTS[code] = ("CC " + code.upper().replace("/", " "), f"https://creativecommons.org/licenses/{code}/")
 
 
-@lru_cache(maxsize=24)
+@lru_cache(maxsize=128)
 def packed(key):
     result = {}
     credits = []

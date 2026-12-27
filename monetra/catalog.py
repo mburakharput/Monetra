@@ -31,6 +31,18 @@ def seed(store):
     from .balkans import install as install_balkans
 
     install_balkans(store)
+    from .global_pack import install as install_global
+
+    install_global(store)
+    from .global_pack2 import install as install_global2
+
+    install_global2(store)
+    from .coins_pack import install as install_coins
+
+    install_coins(store)
+    from .technical_pack import install as install_technical
+
+    install_technical(store)
 
 
 def initial(store):

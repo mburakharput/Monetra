@@ -2,7 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from PIL import Image, UnidentifiedImageError
-from monetra.images import import_photo
+from monetra.images import import_photo, transform_photo
 
 
 class ImageTests(unittest.TestCase):
@@ -26,3 +26,22 @@ class ImageTests(unittest.TestCase):
             with self.assertRaises(UnidentifiedImageError):
                 import_photo(p, root / "archive")
             self.assertFalse((root / "archive").exists())
+
+    def test_transform_photo_rotate_and_crop(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            src = root / "note.png"
+            Image.new("RGB", (400, 200), "teal").save(src)
+            orig_bytes = src.read_bytes()
+            target = root / "archive"
+            new_orig, new_prev = transform_photo(
+                src, target, rotate=90, crop_box=(10, 20, 190, 380)
+            )
+            self.assertEqual(src.read_bytes(), orig_bytes)
+            with Image.open(target / new_orig) as edited:
+                self.assertEqual(edited.size, (180, 360))
+            self.assertTrue((target / new_prev).is_file())
+            with self.assertRaises(ValueError):
+                transform_photo(src, target, rotate=45)
+            with self.assertRaises(ValueError):
+                transform_photo(src, target, crop_box=(0, 0, 999, 999))

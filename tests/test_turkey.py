@@ -74,6 +74,10 @@ class HistoricNotes(TestCase):
             patch("monetra.neighbors.install"),
             patch("monetra.eurasia.install"),
             patch("monetra.balkans.install"),
+            patch("monetra.global_pack.install"),
+            patch("monetra.global_pack2.install"),
+            patch("monetra.coins_pack.install"),
+            patch("monetra.technical_pack.install"),
         ):
             old = Store(self.store.path.parent / "old.sqlite3")
             seed(old)
@@ -91,6 +95,6 @@ class HistoricNotes(TestCase):
         snapshot = old.items()
         seed(old)
         seed(old)
-        self.assertEqual(len(old.index()), 562)
+        self.assertEqual(len(old.index()), 745)
         self.assertEqual(old.items(), snapshot)
         self.assertTrue(old.variants("m-e9")[0]["excluded"])

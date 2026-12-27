@@ -55,7 +55,7 @@ cd Monetra
 
 ```powershell
 .\Build-Windows.ps1
-# With Inno Setup 6.3+ and ISCC.exe on PATH:
+# With Inno Setup 6.0+ and ISCC.exe on PATH:
 .\Build-Windows.ps1 -Installer
 ```
 

@@ -56,8 +56,95 @@ def frame(path):
     return img
 
 
+COUNTRY_HINTS = {
+    "AZ": ["manat", "azərbaycan", "azerbaycan"],
+    "TR": ["lira", "türkiye", "turkiye", "kuruş", "kurus", "tcmb"],
+    "EU": ["euro", "ευρω", "евро", "ecb"],
+    "GB": ["sterling", "bank of england", "pounds", "pound"],
+    "AU": ["australia", "reserve bank of australia", "aud"],
+    "US": ["united states", "federal reserve", "america", "dollar", "usd"],
+    "CA": ["canada", "canadian", "banque du canada", "cad"],
+    "JP": ["日本", "円", "yen", "japan", "jpy"],
+    "RU": ["российск", "рубль", "рублей", "копеек", "ruble", "rub"],
+    "SU": ["ссср", "государственный банк", "казначейский билет", "ussr", "sur"],
+    "KZ": ["қазақстан", "теңге", "tenge", "kzt"],
+    "UZ": ["o'zbekiston", "so'm", "som", "uzs"],
+    "KG": ["кыргызстан", "сом", "kgs"],
+    "TJ": ["тоҷикистон", "сомонӣ", "somoni", "tjs"],
+    "TM": ["türkmenistan", "manat", "tmt"],
+    "GE": ["საქართველო", "ლარი", "lari", "gel"],
+    "AM": ["հայաստան", "դրամ", "dram", "amd"],
+    "IR": ["ایران", "ریال", "rial", "irr"],
+    "IQ": ["العراق", "دينار", "dinar", "iqd"],
+    "SY": ["سوريا", "ليرة", "syria", "syp"],
+    "BG": ["българ", "лева", "лев", "bgn"],
+    "GR": ["ελλαδ", "δραχμ", "drachma", "grd"],
+    "AL": ["shqipëri", "lek", "lekë", "all"],
+    "BA": ["bosn", "konvertibiln", "marka", "bam"],
+    "RS": ["србиј", "srbij", "динар", "dinar", "rsd"],
+    "MK": ["македониј", "денар", "denar", "mkd"],
+    "HR": ["hrvatsk", "kuna", "hrk"],
+    "SI": ["slovenij", "tolar", "sit"],
+    "RO": ["români", "romani", "lei", "leu", "ron"],
+    "MD": ["moldov", "lei", "leu", "mdl"],
+    "HU": ["magyar", "forint", "huf"],
+    "MN": ["монгол", "төгрөг", "togrog", "tugrik", "mnt"],
+    "YU": ["југослав", "jugoslav", "динар", "dinar", "yur", "yuo"],
+    "CH": ["schweiz", "suisse", "svizzera", "franken", "francs", "chf"],
+    "NO": ["norges bank", "kroner", "krone", "nok"],
+    "SE": ["sveriges riksbank", "kronor", "krona", "sek"],
+    "DK": ["danmarks nationalbank", "kroner", "krone", "dkk"],
+    "PL": ["narodowy bank polski", "złotych", "złoty", "zloty", "pln"],
+    "CZ": ["česká národní banka", "korun", "czk"],
+    "UA": ["україни", "гривень", "гривня", "uah"],
+    "CN": ["中国人民银行", "yuan", "renminbi", "cny"],
+    "KR": ["한국은행", "won", "krw"],
+    "IN": ["reserve bank of india", "rupees", "rupee", "inr"],
+    "EG": ["central bank of egypt", "pounds", "جنيه", "egp"],
+    "SA": ["saudi", "riyal", "ريال", "sar"],
+    "BR": ["banco central do brasil", "reais", "real", "brl"],
+    "MX": ["banco de méxico", "pesos", "peso", "mxn"],
+    "AR": ["república argentina", "pesos", "peso", "ars"],
+    "TH": ["bank of thailand", "baht", "บาท", "thb"],
+    "ID": ["bank indonesia", "rupiah", "idr"],
+    "MY": ["bank negara malaysia", "ringgit", "myr"],
+    "SG": ["singapore", "sgd"],
+    "NZ": ["new zealand", "nzd"],
+    "PK": ["state bank of pakistan", "rupees", "pkr"],
+    "ZA": ["south african reserve bank", "rand", "zar"],
+    "MA": ["bank al-maghrib", "dirhams", "درهم", "mad"],
+    "NG": ["central bank of nigeria", "naira", "ngn"],
+    "AE": ["united arab emirates", "dirhams", "aed"],
+    "QA": ["qatar central bank", "riyals", "qar"],
+    "JO": ["central bank of jordan", "dinars", "jod"],
+}
+
+
 def signature(img):
     return cv2.resize(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (48, 32)).astype(float)
+
+
+def edge_signature(gray):
+    gx = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=3)
+    gy = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=3)
+    return cv2.magnitude(gx, gy)
+
+
+def similarity(ref, query):
+    """Blend intensity correlation and edge correlation for better lighting tolerance."""
+    if min(ref.std(), query.std()) < 12:
+        return 0.0
+    intensity = float(np.corrcoef(ref.ravel(), query.ravel())[0, 1])
+    if not np.isfinite(intensity):
+        intensity = 0.0
+    ref_edge = edge_signature(ref)
+    query_edge = edge_signature(query)
+    if min(ref_edge.std(), query_edge.std()) < 1e-6:
+        return intensity
+    edge = float(np.corrcoef(ref_edge.ravel(), query_edge.ravel())[0, 1])
+    if not np.isfinite(edge):
+        return intensity
+    return 0.6 * intensity + 0.4 * edge
 
 
 def numbers_in(text):
@@ -136,10 +223,8 @@ def analyze(paths, store, folder):
             if not f.is_relative_to(folder.resolve()) or not f.is_file():
                 continue
             ref = signature(frame(f))
-            if ref.std() < 12 or signatures[i].std() < 12:
-                continue
-            corr = float(np.corrcoef(ref.ravel(), signatures[i].ravel())[0, 1])
-            if corr > 0.72:
+            corr = similarity(ref, signatures[i])
+            if corr > 0.70:
                 scores.setdefault(r["variant_id"], {})[i] = max(
                     corr, scores.get(r["variant_id"], {}).get(i, 0)
                 )
@@ -156,25 +241,14 @@ def analyze(paths, store, folder):
                 if image is None:
                     continue
                 ref = signature(image)
-                if min(ref.std(), signatures[index].std()) < 12:
-                    continue
-                corr = float(np.corrcoef(ref.ravel(), signatures[index].ravel())[0, 1])
-                if corr > 0.72:
+                corr = similarity(ref, signatures[index])
+                if corr > 0.70:
                     score_map = scores.setdefault(v["id"], {})
                     score_map[index] = max(score_map.get(index, 0), corr)
             hints = [
                 v["currency"],
                 v["country"],
-                *{
-                    "AZ": ["manat", "azərbaycan"],
-                    "TR": ["lira", "türkiye", "kuruş", "kurus"],
-                    "EU": ["euro", "ευρω"],
-                    "GB": ["sterling", "bank of england", "pounds", "pound"],
-                    "AU": ["australia", "reserve bank of australia"],
-                    "US": ["united states", "federal reserve", "america", "usd"],
-                    "CA": ["canada", "canadian", "cad"],
-                    "JP": ["日本", "円", "yen", "japan", "jpy"],
-                }.get(s["country_id"][2:], []),
+                *COUNTRY_HINTS.get(s["country_id"][2:], []),
             ]
             unit = any(h.casefold() in text for h in hints)
             number = v["denomination"] in numbers

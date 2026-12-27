@@ -53,6 +53,33 @@ def import_photo(source, root):
     return str(original.relative_to(root)), str(thumb.relative_to(root))
 
 
+def transform_photo(source, root, *, rotate=0, crop_box=None):
+    """Non-destructive rotate (multiples of 90) and/or crop into a new stored copy."""
+    if rotate not in (0, 90, 180, 270):
+        raise ValueError("Döndürme açısı 0, 90, 180 veya 270 derece olmalıdır.")
+    source = Path(source)
+    with Image.open(source) as im:
+        if getattr(im, "n_frames", 1) != 1 or im.width * im.height > MAX_PIXELS:
+            raise ValueError("Geçersiz veya çok büyük fotoğraf.")
+        work = ImageOps.exif_transpose(im).convert("RGB")
+        if rotate:
+            work = work.rotate(-rotate, expand=True)
+        if crop_box is not None:
+            left, top, right, bottom = (int(v) for v in crop_box)
+            if not (0 <= left < right <= work.width and 0 <= top < bottom <= work.height):
+                raise ValueError("Kırpma alanı görsel sınırları dışında.")
+            work = work.crop((left, top, right, bottom))
+        buffer = BytesIO()
+        work.save(buffer, format="PNG")
+    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
+        tmp_path = Path(tmp.name)
+        tmp.write(buffer.getvalue())
+    try:
+        return import_photo(tmp_path, root)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
 def catalog_preview(value):
     """Accept licensed inline photographs only. Never resolve paths or URLs."""
     import base64

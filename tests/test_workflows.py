@@ -9,6 +9,7 @@ from monetra.phone import Pair
 from fastapi.testclient import TestClient
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Fusion")
 
 
 class Workflow(unittest.TestCase):
@@ -137,12 +138,17 @@ class Workflow(unittest.TestCase):
             self.assertEqual(c.get("/" + pair.key).status_code, 403)
 
     def test_ocr(self):
-        from monetra.recognize import analyze
+        from monetra.recognize import analyze, COUNTRY_HINTS, similarity
+        import numpy as np
 
         result = analyze([self.p], self.db, self.root / "photos")
         self.assertEqual(result["candidates"][0]["id"], "m-az-20", result)
         self.assertEqual(result["shape"], "banknote")
         self.assertEqual(self.db.items(), [])
+        self.assertGreaterEqual(len(COUNTRY_HINTS), 33)
+        base = np.linspace(0, 255, 48 * 32, dtype=float).reshape(32, 48)
+        self.assertAlmostEqual(similarity(base, base), 1.0, places=4)
+        self.assertGreater(similarity(base, np.clip(base * 0.7 + 40, 0, 255)), 0.9)
 
     def test_personal_atlas_pair(self):
         from monetra.controller import Controller
@@ -160,6 +166,35 @@ class Workflow(unittest.TestCase):
         self.assertTrue(pair["front_original"].endswith("/a.png"))
         self.assertTrue(pair["back"].endswith("/b.png"))
         self.assertEqual(ctrl.atlasPhotos("m-az-10"), {})
+
+    def test_rotate_photo_controller(self):
+        from monetra.controller import Controller
+
+        ctrl = Controller(self.root)
+        f, t = import_photo(self.p, ctrl.photo_root)
+        ident = self.db.save_item(dict(self.item, front_path=f, front_preview=t))
+        ctrl.rotatePhoto(ident, "front", 90)
+        updated = next(r for r in self.db.items() if r["id"] == ident)
+        self.assertNotEqual(updated["front_path"], f)
+        self.assertTrue((ctrl.photo_root / f).is_file())
+        with Image.open(ctrl.photo_root / updated["front_path"]) as rotated:
+            self.assertEqual(rotated.size, (350, 800))
+
+    def test_crop_photo_and_technical_pack(self):
+        from monetra.controller import Controller
+
+        ctrl = Controller(self.root)
+        f, t = import_photo(self.p, ctrl.photo_root)
+        ident = self.db.save_item(dict(self.item, front_path=f, front_preview=t))
+        ctrl.cropPhoto(ident, "front", 10, 10, 90, 90)
+        updated = next(r for r in self.db.items() if r["id"] == ident)
+        self.assertNotEqual(updated["front_path"], f)
+        self.assertTrue((ctrl.photo_root / f).is_file())
+        with Image.open(ctrl.photo_root / updated["front_path"]) as cropped:
+            self.assertEqual(cropped.size, (640, 280))
+        ch = self.db.variants("world-ch-s9")
+        self.assertTrue(any("123 × 70 mm" in v["facts"] for v in ch))
+        self.assertGreaterEqual(len(self.db.periods()), 8)
 
     def test_desktop(self):
         from PySide6.QtGui import QGuiApplication
@@ -261,8 +296,8 @@ class AtlasUpgrade(unittest.TestCase):
             seed(db)
             seed(db)
             self.assertEqual(db.items(), before)
-            self.assertEqual(len(db.index()), 562)
-            self.assertEqual(len(db.series()), 88)
+            self.assertEqual(len(db.index()), 745)
+            self.assertEqual(len(db.series()), 118)
             self.assertEqual(len(db.variants("m-euro-coins")), 8)
             self.assertEqual(summary(db.variants("m-gb-E"))["count"], 4)
             self.assertEqual(len(db.variants("m-gb-E")), 10)

@@ -63,3 +63,10 @@ Windows Atlas ayrıntılarında “Kendi fotoğraflarım” aynı katalog varyan
 17 kaydın 30 yüzü için küçük kaynak dosyaları korunarak ayrı WebP kopyaları üretildi. Uzun kenarı 550 pikselin altındaki uygun görseller en fazla dört kat büyütülür. Banknotlarda hedef 1.200, madeni paralarda 800 pikseldir. ECB örnekleri değişmeden kalır. Lanczos ölçekleme ve hafif keskinleştirme yeni ayrıntı üretmez. Kaynak ve görüntüleme boyutları yüz bazında gösterilir. Kaynak dosyalarından yeniden üretmek için proje kökünde `python scripts/catalog_previews.py` çalıştırılır.
 
 Monetra Cep’te görsele dokunup 2× veya 4× seçin. Büyütülen görseli kaydırabilir, Sığdır ile başlangıç boyutuna dönebilirsiniz.
+
+## Telif ve Görsel Lisans Politikası
+
+Monetra, izinsiz veya telif hakkı belirsiz görselleri uygulama paketine **dahil etmez**:
+1. **Çevrimdışı paketlenen görseller (`photos.json` — 214 arşiv / 428 yüz + 2 `PAIRS`):** Yalnızca açık lisanslı (`PD`, `CC0`, `CC BY 4.0`, `CC BY-SA 3.0/4.0`) veya ilgili merkez bankasının atıf/ticari kullanım dışı şartlarına uygun (`ECB`, `CBR`, `BOE`, `BOJ`) görsellerdir. Her yüz için `credit`, `license` ve `https://` kaynak adresi tutulur (`python scripts/audit_licenses.py` ile doğrulanır — **0 sorun**).
+2. **Yeni eklenen 27 ülke ve 3 madeni para serisi (`references.json` — toplam 528 kayıt):** Telif izni tek tek doğrulanmadan pakete kopyalanmaz; yalnızca **resmî merkez bankası bağlantısı** veya isteğe bağlı (**opt-in**) çevrimiçi önizleme olarak sunulur.
+3. **Kişisel fotoğraflar:** Kullanıcının kendi çektiği ön/arka yüz fotoğrafları yalnızca yerel profil klasöründe saklanır, katalog verisine karıştırılmaz ve dışarı gönderilmez.

@@ -13,3 +13,5 @@ photos/
 backups/
 .env
 *.log
+Monetra.spec
+Monetra-Cep.html

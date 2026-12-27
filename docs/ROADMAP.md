@@ -63,3 +63,36 @@ ABD, Kanada ve Japonya için 101 banknot ve 19 madeni para kaydı eklendi. Kanad
 ## 0.10.0 · Balkanlar ve çevresi
 
 Arnavutluk, Bosna-Hersek, Sırbistan, Kuzey Makedonya, Hırvatistan, Slovenya, Romanya, Moldova, Macaristan ve Yugoslavya için 83 banknot ve 5 madeni para eklendi. Yugoslavya'nın 1993 reform öncesi ve sonrası yüksek kupürleri ayrı tutulur. YUR ve YUO, Numista katalog kodlarıdır. Kosova ve Karadağ aramaları ortak euro banknotlarına yönelir. Bu kullanım Avrupa Komisyonunun euro bölgesi dışındaki kullanım açıklamasına dayanır. Seçkiler tüm baskıları kapsamaz.
+
+## 0.11.0–0.16.0 · Görsel kapsamı ve Windows doğrulaması
+
+- Katalog 33 ülke/bölge başlığı altında 88 seri/grup ve 562 kayda (511 banknot, 51 madeni) ulaştı.
+- 179 kayıt iki yüzlü çevrimdışı görsele sahiptir (17 kaydın 30 yüzü Lanczos + hafif keskinleştirme ile büyütülmüş ayrı WebP kopyasıdır). 316 kayıt çevrimiçi çift, 38 kayıt tek dosya, 28 kayıt dış sayfa bağlantısı içerir; yalnızca Suriye 5 SYP (`world-sy-2026-5`) görselsizdir.
+- **Windows yerel test doğrulaması (27 Aralık 2026):** `Test-Windows.ps1` çalıştırmasında yakalanan iki gerçek Windows sorunu giderildi:
+  - `monetra/profile.py`: `Path(parent).resolve(strict=True)` çağrısının kısıtlı Windows belirteçlerinde `WinError 5` üretmesi `resolve()` + açık dizin kontrolüyle düzeltildi.
+  - `tests/test_workflows.py` ve `Test-Windows.ps1`: Qt Quick Controls'ın Windows'ta yerel stile düşüp QML uyarısı üretmesini önlemek için `QT_QUICK_CONTROLS_STYLE=Fusion` ayarlandı (`__main__.py` ile uyumlu).
+  - `Test-Windows.ps1`: `py -3.12` bulunamadığında `python` komutuna düşüş eklendi.
+- **Hata yönetimi ve değerleme görünürlüğü:**
+  - `monetra/controller.py`: Arka plan işlemlerinde `PermissionError` ve disk doluluğu (`ENOSPC`) için anlaşılır Türkçe kullanıcı mesajları eklendi.
+  - `monetra/qml/Main.qml`: Kısmi tahmini değer kartında eksik dönüşüm sayısını açık gösteren `"Tahmini değer · X/Y parça"` etiketi eklendi.
+- **Yük testi (`python scripts/benchmark_load.py`):**
+  - 1.000 kayıt: ekleme 30,6 ms · tam liste 24,8 ms · arama 38,5 ms · `stats()` 10,8 ms · `index()` 22,7 ms.
+  - 10.000 kayıt: ekleme 263,7 ms · tam liste 257,5 ms · arama 375,7 ms · `stats()` 82,7 ms · `index()` 22,4 ms · tepe Python bellek 11,58 MB.
+- **Çevrimiçi görsel bağlantıları (`python scripts/audit_links.py`):**
+  - 703 benzersiz URL denetlendi: **644 (%91,6) HTTP 200 OK**, **0 adet 404 (kırık bağlantı)**.
+  - 59 adet 200 dışı yanıt: `en.numista.com` (23 × 403 bot koruması), `www.usmint.gov` (12 × 403), `commons.wikimedia.org` (10 × 403), `uploads.cbar.az` (12 × `RemoteProtocolError`), `www.ecb.europa.eu` (2 × `RemoteProtocolError`).
+
+## Windows Sorun Giderme
+
+- **QML stil uyarısı:** Testleri veya doğrudan `desktop.py` dosyasını çalıştırırken `QT_QUICK_CONTROLS_STYLE=Fusion` ortam değişkeni tanımlı olmalıdır (`Test-Windows.ps1` ve `monetra/__main__.py` bunu otomatik ayarlar).
+- **Klasör taşıma (`WinError 5`):** Hedef klasörün yazılabilir ve mevcut profil dışında olduğunu kontrol edin.
+- **Telefon aktarımı (QR):** Bilgisayar ve telefon aynı özel Wi-Fi ağında olmalıdır; Windows Güvenlik Duvarı ilk bağlantıda yerel ağ izni isteyebilir.
+- **Çevrimiçi Numista araması:** Uygulamayı başlatmadan önce `NUMISTA_API_KEY` ortam değişkenini tanımlayın.
+
+## Hâlâ Açık Olan Başlıklar (Dış Donanım / Veri Gerektirir)
+
+- Fiziksel Android telefon ile gerçek Wi-Fi aktarımı ve güvenlik duvarı kabul testi.
+- Windows 11 temiz kurulumda %100 / %125 / %150 DPI ölçekleriyle görsel kabul ve Inno Setup paketleme testi.
+- Suriye 5 SYP (`world-sy-2026-5`) için resmî ihraç ve lisanslı görsel doğrulaması.
+- Özel eğitilmiş dünya parası sınıflandırıcısı (lisanslı veri kümesi gerektirir).
+- Tek dosyalı 38 kayıt (özellikle Birleşik Krallık: 37 kayıt) ve 28 dış sayfanın izinli ön/arka yüz çiftlerine dönüştürülmesi.

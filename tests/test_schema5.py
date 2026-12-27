@@ -107,7 +107,7 @@ class RevisionTests(unittest.TestCase):
         db = Store(self.path)
         seed(db)
         seed(db)
-        self.assertEqual(len(db.periods()), 4)
+        self.assertEqual(len(db.periods()), 8)
         period = next(r for r in db.periods() if r["code"] == "AZM")
         self.assertEqual((period["factor"], period["successor_id"]), ("5000", "m-AZN"))
         doc = self.root / "test.json"
@@ -116,7 +116,7 @@ class RevisionTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             db.import_catalog(doc)
-        self.assertEqual(len(db.periods()), 4)
+        self.assertEqual(len(db.periods()), 8)
 
     def test_status_interval(self):
         self.assertEqual(legal_status({"collectible": 1}), "Sadece koleksiyonluk")

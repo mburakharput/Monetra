@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/ONNX%20Runtime-Local%20OCR-005CED" alt="ONNX Runtime" />
   <img src="https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white" alt="Windows" />
   <img src="https://img.shields.io/badge/Mobile-JavaScript-F7DF1E?logo=javascript&logoColor=black" alt="Mobile" />
-  <img src="https://img.shields.io/badge/Version-0.11.0%20dev-F59E0B" alt="Development version" />
+  <img src="https://img.shields.io/badge/Version-0.16.0%20dev-F59E0B" alt="Development version" />
 </p>
 
 <p align="center">
@@ -55,7 +55,7 @@ cd Monetra
 
 ```powershell
 .\Build-Windows.ps1
-# Inno Setup 6.3+ ve PATH üzerinde ISCC.exe ile:
+# Inno Setup 6.0+ ve PATH üzerinde ISCC.exe ile:
 .\Build-Windows.ps1 -Installer
 ```
 

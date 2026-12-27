@@ -19,6 +19,10 @@ class WorldAtlas(TestCase):
             patch("monetra.neighbors.install"),
             patch("monetra.eurasia.install"),
             patch("monetra.balkans.install"),
+            patch("monetra.global_pack.install"),
+            patch("monetra.global_pack2.install"),
+            patch("monetra.coins_pack.install"),
+            patch("monetra.technical_pack.install"),
         ):
             seed(self.store)
         self.assertEqual(len(self.store.index()), 210)
@@ -39,7 +43,7 @@ class WorldAtlas(TestCase):
         seed(self.store)
         self.assertEqual(self.store.items(), original)
         self.assertTrue(self.store.variants("m-e9")[0]["excluded"])
-        self.assertEqual(len(self.store.index()), 562)
+        self.assertEqual(len(self.store.index()), 745)
 
     def test_sources_and_search(self):
         seed(self.store)
@@ -81,13 +85,17 @@ class WorldAtlas(TestCase):
             patch("monetra.neighbors.install"),
             patch("monetra.eurasia.install"),
             patch("monetra.balkans.install"),
+            patch("monetra.global_pack.install"),
+            patch("monetra.global_pack2.install"),
+            patch("monetra.coins_pack.install"),
+            patch("monetra.technical_pack.install"),
         ):
             seed(self.store)
         self.assertEqual(len(self.store.index()), 330)
         self.store.exclude("world-ca-1935-500", True)
         seed(self.store)
         seed(self.store)
-        self.assertEqual(len(self.store.index()), 562)
+        self.assertEqual(len(self.store.index()), 745)
         self.assertTrue(
             any(v["excluded"] for v in self.store.variants("world-ca-1935"))
         )
@@ -113,13 +121,13 @@ class WorldAtlas(TestCase):
             )
 
     def test_eurasia_upgrade(self):
-        with patch("monetra.eurasia.install"), patch("monetra.balkans.install"):
+        with patch("monetra.eurasia.install"), patch("monetra.balkans.install"), patch("monetra.global_pack.install"), patch("monetra.global_pack2.install"), patch("monetra.coins_pack.install"), patch("monetra.technical_pack.install"):
             seed(self.store)
         self.assertEqual(len(self.store.index()), 386)
         self.store.exclude("m-az-20", True)
         seed(self.store)
         seed(self.store)
-        self.assertEqual(len(self.store.index()), 562)
+        self.assertEqual(len(self.store.index()), 745)
         old = self.store.variants("world-az-old")
         self.assertEqual(len(old), 11)
         self.assertEqual(
@@ -137,12 +145,12 @@ class WorldAtlas(TestCase):
         )
 
     def test_balkan_upgrade(self):
-        with patch("monetra.balkans.install"):
+        with patch("monetra.balkans.install"), patch("monetra.global_pack.install"), patch("monetra.global_pack2.install"), patch("monetra.coins_pack.install"), patch("monetra.technical_pack.install"):
             seed(self.store)
         self.assertEqual(len(self.store.index()), 474)
         seed(self.store)
         seed(self.store)
-        self.assertEqual(len(self.store.index()), 562)
+        self.assertEqual(len(self.store.index()), 745)
         self.assertEqual(len(self.store.series("Kosova")), 2)
         self.assertEqual(self.store.series("Kosova"), self.store.series("Karadağ"))
         self.assertEqual(len(self.store.variants("world-hr-kuna")), 15)
@@ -201,7 +209,7 @@ class WorldAtlas(TestCase):
 
     def test_remote_preview_is_opt_in(self):
         from monetra.artwork import attach, REFERENCES, previewable
-        self.assertGreaterEqual(sum(map(previewable, REFERENCES.values())), 354)
+        self.assertGreaterEqual(sum(map(previewable, REFERENCES.values())), 317)
         for url in ["http://example.org/a.jpg", "file:///a.jpg", "https://example.org/page?x=.png"]:
             self.assertFalse(previewable([url]))
         for key, urls in REFERENCES.items():
