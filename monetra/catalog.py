@@ -40,9 +40,15 @@ def seed(store):
     from .coins_pack import install as install_coins
 
     install_coins(store)
+    from .coins_pack2 import install as install_coins2
+
+    install_coins2(store)
     from .technical_pack import install as install_technical
 
     install_technical(store)
+    from .technical_pack2 import install as install_technical2
+
+    install_technical2(store)
 
 
 def initial(store):

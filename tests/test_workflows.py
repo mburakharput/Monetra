@@ -194,7 +194,7 @@ class Workflow(unittest.TestCase):
             self.assertEqual(cropped.size, (640, 280))
         ch = self.db.variants("world-ch-s9")
         self.assertTrue(any("123 × 70 mm" in v["facts"] for v in ch))
-        self.assertGreaterEqual(len(self.db.periods()), 8)
+        self.assertGreaterEqual(len(self.db.periods()), 28)
 
     def test_desktop(self):
         from PySide6.QtGui import QGuiApplication
@@ -296,8 +296,8 @@ class AtlasUpgrade(unittest.TestCase):
             seed(db)
             seed(db)
             self.assertEqual(db.items(), before)
-            self.assertEqual(len(db.index()), 745)
-            self.assertEqual(len(db.series()), 118)
+            self.assertEqual(len(db.index()), 761)
+            self.assertEqual(len(db.series()), 122)
             self.assertEqual(len(db.variants("m-euro-coins")), 8)
             self.assertEqual(summary(db.variants("m-gb-E"))["count"], 4)
             self.assertEqual(len(db.variants("m-gb-E")), 10)

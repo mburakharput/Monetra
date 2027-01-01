@@ -757,6 +757,21 @@
   "https://www.ecb.europa.eu/euro/exchange/bg/shared/img/050BGN_2019_F.jpg",
   "https://www.ecb.europa.eu/euro/exchange/bg/shared/img/050BGN_2019_B.jpg"
  ],
+ "world-br-coins-0_05": [
+  "https://www.bcb.gov.br/en/notesandcoins"
+ ],
+ "world-br-coins-0_1": [
+  "https://www.bcb.gov.br/en/notesandcoins"
+ ],
+ "world-br-coins-0_25": [
+  "https://www.bcb.gov.br/en/notesandcoins"
+ ],
+ "world-br-coins-0_5": [
+  "https://www.bcb.gov.br/en/notesandcoins"
+ ],
+ "world-br-coins-1": [
+  "https://www.bcb.gov.br/en/notesandcoins"
+ ],
  "world-br-s2-10": [
   "https://www.bcb.gov.br/en/notesandcoins"
  ],
@@ -1053,6 +1068,15 @@
  ],
  "world-ch-s9-50": [
   "https://www.snb.ch/en/the-snb/mandates-goals/cash/all-series/9th-series"
+ ],
+ "world-cn-coins-0_1": [
+  "https://www.pbc.gov.cn/en/3688006/index.html"
+ ],
+ "world-cn-coins-0_5": [
+  "https://www.pbc.gov.cn/en/3688006/index.html"
+ ],
+ "world-cn-coins-1": [
+  "https://www.pbc.gov.cn/en/3688006/index.html"
  ],
  "world-cn-s5-1": [
   "https://www.pbc.gov.cn/en/3688006/index.html"
@@ -1382,6 +1406,18 @@
  "world-kg-4-5000-2016": [
   "https://en.numista.com/204886"
  ],
+ "world-kr-coins-10": [
+  "https://www.bok.or.kr/eng/main/contents.do?menuNo=400049"
+ ],
+ "world-kr-coins-100": [
+  "https://www.bok.or.kr/eng/main/contents.do?menuNo=400049"
+ ],
+ "world-kr-coins-50": [
+  "https://www.bok.or.kr/eng/main/contents.do?menuNo=400049"
+ ],
+ "world-kr-coins-500": [
+  "https://www.bok.or.kr/eng/main/contents.do?menuNo=400049"
+ ],
  "world-kr-current-1000": [
   "https://www.bok.or.kr/eng/main/contents.do?menuNo=400049"
  ],
@@ -1618,6 +1654,18 @@
  ],
  "world-sa-s6-500": [
   "https://www.sama.gov.sa/en-US/Currency/Banknotes/Pages/SixthIssue.aspx"
+ ],
+ "world-se-coins-1": [
+  "https://www.riksbank.se/en-gb/payments--cash/notes--coins/coins/valid-coins/"
+ ],
+ "world-se-coins-10": [
+  "https://www.riksbank.se/en-gb/payments--cash/notes--coins/coins/valid-coins/"
+ ],
+ "world-se-coins-2": [
+  "https://www.riksbank.se/en-gb/payments--cash/notes--coins/coins/valid-coins/"
+ ],
+ "world-se-coins-5": [
+  "https://www.riksbank.se/en-gb/payments--cash/notes--coins/coins/valid-coins/"
  ],
  "world-se-s2015-100": [
   "https://www.riksbank.se/en-gb/payments--cash/notes--coins/notes/valid-banknotes/"
