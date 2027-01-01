@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "version": "0.1.0",
+  "backend": "prototypes",
+  "file": "prototypes.npz",
+  "labels": "labels.json",
+  "classes": 216,
+  "sha256": "d88477b38dcfc2ff33d8cad88aed0ece2a5c2e45ba49afee0bc8256cb1d1ba8d",
+  "metrics": {
+    "val_samples": 1296,
+    "top1_accuracy": 0.8642,
+    "top5_accuracy": 0.9622
+  },
+  "note": "Catalog reference prototype model. Not evaluated on real phone photographs."
+}

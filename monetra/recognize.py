@@ -166,16 +166,29 @@ def numbers_in(text):
     return values
 
 
+@lru_cache(maxsize=1)
+def classifier():
+    from .classifier import CurrencyClassifier
+
+    return CurrencyClassifier()
+
+
 def analyze(paths, store, folder):
     texts = []
     warnings = []
     signatures = []
     shapes = []
+    clf_scores: dict[str, float] = {}
+    clf = classifier()
     for p in paths:
         img = frame(p)
         if min(img.shape[:2]) < 160 or cv2.Laplacian(img, cv2.CV_64F).var() < 50:
             warnings.append("Bulanık veya düşük çözünürlüklü fotoğraf.")
         signatures.append(signature(img))
+        if clf.backend:
+            for vid, prob in clf.predict(img, top_k=8):
+                if prob > 0.35:
+                    clf_scores[vid] = max(clf_scores.get(vid, 0.0), prob)
         h, w = img.shape[:2]
         if max(h, w) / min(h, w) > 1.65:
             shapes.append("banknote")
@@ -264,14 +277,15 @@ def analyze(paths, store, folder):
                     str(int(Decimal(v["denomination"]) * 100)) in numbers
                     and Decimal(v["denomination"]) < 1
                 )
-            if not (number or visual):
+            if not (number or visual or v["id"] in clf_scores):
                 continue
             score = min(
                 100,
                 30 * number
                 + 25 * unit
                 + 10 * (v["kind"] == shape)
-                + round(35 * sum(visual.values()) / len(paths)),
+                + round(35 * sum(visual.values()) / len(paths))
+                + round(15 * clf_scores.get(v["id"], 0.0)),
             )
             if years and v.get("issue_date") and v["issue_date"][:4] in years:
                 score = min(100, score + 5)
